@@ -38,6 +38,7 @@
   "positive-feed": "Lists positive news as image cards with category filters, from feeds such as Good News Network, Positive.News and Reasons to be Cheerful, plus GDELT.",
   "progress": "Charts long-run World Bank data on life expectancy, literacy, child mortality and extreme poverty as area charts.",
   "regional-intelligence": "Shows a per-region intelligence snapshot covering regime, balance of power, key actors, scenarios, transmission paths and a watchlist.",
+  "resilience-lens": "Scores a chosen country's social resilience on six pillars from public World Bank indicators, grouped by competence, relatedness and autonomy, with a brief from the install's own AI model.",
   "species": "Shows species recovery stories with photos, IUCN category badges and population trend sparklines, curated from sources such as USFWS, IUCN and WWF.",
   "spotlight": "Shows the newest humanity-and-kindness story from the positive news feeds as a featured card with photo, excerpt and map location.",
   "storage-facility-map": "Lists gas storage sites, strategic petroleum reserves, LNG terminals and crude tank farms from a curated registry with an operational status badge.",

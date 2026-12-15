@@ -1,5 +1,6 @@
 import { Panel } from './Panel';
 import { h } from '@/utils/dom-utils';
+import { safeStorageGet, safeStorageSet } from '@/utils/safe-storage';
 import { fetchResilienceLens } from '@/services/resilience-lens';
 import {
   LENS_COUNTRIES,
@@ -25,15 +26,8 @@ const NEED_HINT: Record<NeedId, string> = {
 };
 
 function readSavedCountry(): string {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && findLensCountry(saved)) return saved;
-  } catch { /* storage unavailable */ }
-  return 'USA';
-}
-
-function saveCountry(iso3: string): void {
-  try { localStorage.setItem(STORAGE_KEY, iso3); } catch { /* storage unavailable */ }
+  const saved = safeStorageGet(STORAGE_KEY);
+  return saved && findLensCountry(saved) ? saved : 'USA';
 }
 
 function formatValue(s: LensSignal): string {
@@ -109,7 +103,7 @@ export class ResilienceLensPanel extends Panel {
     ) as HTMLSelectElement;
     select.addEventListener('change', () => {
       this.country = select.value;
-      saveCountry(this.country);
+      safeStorageSet(STORAGE_KEY, this.country);
       void this.fetchData();
     });
     const refresh = h('button', { className: 'rl-btn', type: 'button', title: 'Ask the AI again' }, 'Refresh');

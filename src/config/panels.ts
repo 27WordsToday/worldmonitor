@@ -37,7 +37,7 @@ const FULL_PANELS: Record<string, PanelConfig> = {
   politics: { name: 'World News', enabled: true, priority: 1 },
   insights: { name: 'AI Insights', enabled: true, priority: 1 },
   // LifeTrackLab fork: social resilience through Self-Determination Theory (local LLM).
-  'resilience-lens': { name: 'Resilience Lens', enabled: true, priority: 1 },
+  'resilience-lens': { name: 'Resilience Lens', enabled: false, priority: 1 },
   cii: { name: 'Country Instability', enabled: true, priority: 1, ...(_desktop && { premium: 'enhanced' as const }) },
   markets: { name: 'Markets', enabled: true, priority: 1 },
   // Core regional feeds, commodities/energy, risk, and supply chain

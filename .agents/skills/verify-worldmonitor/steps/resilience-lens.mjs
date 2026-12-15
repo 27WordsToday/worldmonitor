@@ -56,6 +56,12 @@ export default async function ({ page, shot, log, expectVisible, base }) {
   await page.goto(`${base}/dashboard`, { waitUntil: 'domcontentloaded' });
   await waitForBoot(page, { data: false });
 
+  // Off by default: turn it on the way a user does, from search.
+  await page.locator('#searchBtn').click();
+  await page.locator('.search-modal .search-input').fill('Resilience Lens');
+  await page.locator('.search-result-item[data-index]').first().waitFor();
+  await shot('search');
+  await page.keyboard.press('Enter');
   const panel = page.locator('#panelsGrid .panel[data-panel="resilience-lens"]');
   await panel.scrollIntoViewIfNeeded();
   await expectVisible('#panelsGrid .panel[data-panel="resilience-lens"] .rl-finding');
