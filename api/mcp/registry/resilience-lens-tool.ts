@@ -7,6 +7,7 @@
  */
 import { LENS_COUNTRIES, findLensCountry, type LensCountry } from '../../../shared/resilience-lens';
 import { fetchCountrySeries, scorePillars } from '../../../server/resilience-lens/indicators';
+import { loadPillarPulse } from '../../../server/resilience-lens/pillar-news';
 import { RpcValidationError } from '../billing-denial';
 import type { ToolDef } from '../types';
 
@@ -27,7 +28,7 @@ function resolveCountry(raw: unknown): LensCountry | undefined {
 export const RESILIENCE_LENS_TOOLS: ToolDef[] = [{
   name: 'get_resilience_lens',
   title: 'Resilience Lens country scores',
-  description: 'Social resilience scores for one country from the Resilience Lens: six pillars (connection, roles, family, material, institutions, despair) scored 0-100 where higher is healthier, the three Self-Determination Theory needs (competence, relatedness, autonomy), and a withdrawal index (100 minus the roles, family and connection average; higher means more pulling back from roles and ties). Each pillar lists its signals: latest value, year, change over about ten years and source (World Bank indicators; World Happiness Report social support and generosity, which are positions relative to other countries in that year, not raw survey answers). Covers 38 countries; pass a name or ISO alpha-3 code. Deterministic, no AI; results cached 12 hours. Scores are a lens for discussion, not a verdict on a society.',
+  description: 'Social resilience scores for one country from the Resilience Lens: six pillars (connection, roles, family, material, institutions, despair) scored 0-100 where higher is healthier, the three Self-Determination Theory needs (competence, relatedness, autonomy), and a withdrawal index (100 minus the roles, family and connection average; higher means more pulling back from roles and ties). Each pillar lists its signals: latest value, year, change over about ten years and source (World Bank indicators; World Happiness Report social support and generosity, which are positions relative to other countries in that year, not raw survey answers). Also returns newsThisWeek: last-7-day headlines matched to each pillar (a sample of coverage, not a trend measure). Covers 38 countries; pass a name or ISO alpha-3 code. Deterministic, no AI; scores cached 12 hours, headlines 30 minutes. Scores are a lens for discussion, not a verdict on a society.',
   _outputBudgetBytes: 32768,
   _apiPaths: [], // Computes directly from World Bank and bundled WHR data; no World Monitor endpoint.
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -50,18 +51,34 @@ export const RESILIENCE_LENS_TOOLS: ToolDef[] = [{
       } } },
     } } },
     generatedAt: str('When the scores were computed (ISO 8601); up to 12 hours old when cached.'),
+    newsThisWeek: { type: ['array', 'null'], description: 'Headlines from the last 7 days of the dashboard\'s world feeds matched to each pillar by term lists; a sample of coverage, not a measure of the country\'s trend. Null when the headline archive could not be read.', items: { type: 'object', properties: {
+      pillar: str('Pillar id.'), name: str('Pillar name.'),
+      count: { type: 'number', description: 'Distinct matching headlines worldwide.' },
+      capped: { type: 'boolean', description: 'True when a search hit its result cap, so count is a floor.' },
+      countryCount: { type: 'number', description: 'How many of them name the country.' },
+      headlines: { type: 'array', description: 'Up to 3, those naming the country first, then newest.', items: { type: 'object', properties: {
+        title: str('Headline.'), source: str('Publisher.'), link: str('Article URL.'),
+        terms: { type: 'array', items: { type: 'string' }, description: 'Pillar terms the title matched.' },
+        mentionsCountry: { type: 'boolean', description: 'True when the title names the country.' },
+      } } },
+    } } },
   } },
   async _execute(params) {
     const country = resolveCountry(params.country);
     if (!country) {
       throw new RpcValidationError('get_resilience_lens', [{ field: 'country', description: `Use one of: ${LENS_COUNTRIES.map((c) => c.name).join(', ')}.` }]);
     }
+    const pulse = await loadPillarPulse(country).catch(() => null);
+    const newsThisWeek = pulse ? pulse.pillars.map(({ id, name, count, capped, countryCount, headlines }) => ({
+      pillar: id, name, count, capped, countryCount,
+      headlines: headlines.map(({ title, source, link, terms, mentionsCountry }) => ({ title, source, link, terms, mentionsCountry })),
+    })) : null;
     const hit = cache.get(country.iso3);
-    if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+    if (hit && Date.now() - hit.at < CACHE_MS) return { ...hit.value, newsThisWeek };
     const { pillars, needs, withdrawalIndex } = scorePillars(await fetchCountrySeries(country.iso3));
     const value = { country, withdrawalIndex, needs, pillars, generatedAt: new Date().toISOString() };
     if (pillars.some((p) => p.score != null)) cache.set(country.iso3, { at: Date.now(), value });
-    return value;
+    return { ...value, newsThisWeek };
   },
 }];
 

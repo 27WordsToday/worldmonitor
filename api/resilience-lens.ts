@@ -23,6 +23,7 @@ import { getCorsHeaders } from './_cors.js';
 import { jsonResponse } from './_json-response.js';
 import { callLlm } from '../server/_shared/llm';
 import { fetchCountrySeries, scorePillars } from '../server/resilience-lens/indicators';
+import { formatPulseForPrompt, loadPillarPulse } from '../server/resilience-lens/pillar-news';
 import { buildLensMessages, parseLensBrief } from '../server/resilience-lens/prompt';
 import { findLensCountry, type LensResponse } from '../shared/resilience-lens';
 
@@ -41,7 +42,7 @@ const inFlight = new Map<string, Promise<LensResponse>>();
 
 async function buildLens(iso3: string): Promise<LensResponse> {
   const country = findLensCountry(iso3)!;
-  const series = await fetchCountrySeries(country.iso3);
+  const [series, pulse] = await Promise.all([fetchCountrySeries(country.iso3), loadPillarPulse(country).catch(() => null)]);
   const { pillars, needs, withdrawalIndex } = scorePillars(series);
 
   let brief: LensResponse['brief'] = null;
@@ -49,7 +50,7 @@ async function buildLens(iso3: string): Promise<LensResponse> {
   let model: string | null = null;
   try {
     const result = await callLlm({
-      messages: buildLensMessages(country, pillars, needs, withdrawalIndex),
+      messages: buildLensMessages(country, pillars, needs, withdrawalIndex, formatPulseForPrompt(pulse, country)),
       temperature: 0.4,
       maxTokens: 1800,
       timeoutMs: LLM_TIMEOUT_MS,
@@ -67,7 +68,7 @@ async function buildLens(iso3: string): Promise<LensResponse> {
     briefError = `AI call failed: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300);
   }
 
-  return { country, pillars, needs, withdrawalIndex, brief, briefError, model, generatedAt: new Date().toISOString() };
+  return { country, pillars, needs, withdrawalIndex, brief, briefError, model, generatedAt: new Date().toISOString(), pulse };
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -89,7 +90,9 @@ export default async function handler(req: Request): Promise<Response> {
   const wantsRefresh = url.searchParams.get('refresh') === '1'
     && (!cached || now - cached.at > REFRESH_COOLDOWN_MS);
   if (cached && now - cached.at < CACHE_TTL_MS && !wantsRefresh) {
-    return jsonResponse(cached.value, 200, { ...cors, 'Cache-Control': 'no-store' });
+    // The brief stays cached for hours; the headline pulse is refreshed every 30 minutes.
+    const pulse = await loadPillarPulse(country).catch(() => null);
+    return jsonResponse({ ...cached.value, pulse: pulse ?? cached.value.pulse }, 200, { ...cors, 'Cache-Control': 'no-store' });
   }
 
   let pending = inFlight.get(key);

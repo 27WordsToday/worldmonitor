@@ -180,8 +180,63 @@ test('get_resilience_lens MCP tool resolves names and codes, and scores without 
     assert.ok(out.pillars.some((p: { score: number | null }) => p.score != null));
     assert.ok(urls.every((u) => u.includes('api.worldbank.org')), 'only World Bank is fetched; no LLM call');
     const again = await execute({ country: 'JPN' }, '', {} as never);
-    assert.equal(again, out, 'second call is served from cache');
+    assert.equal(again.generatedAt, out.generatedAt, 'second call is served from cache');
+    assert.ok('newsThisWeek' in out, 'headline pulse field is always present (null when the archive is unreadable)');
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('pillar news: whole-word matching, grouping, country first, unreadable archive', async () => {
+  const { pillarTermsForTitle, pillarNamesForTitle, gatherPillarPulse, formatPulseForPrompt } = await import('../server/resilience-lens/pillar-news.ts');
+  assert.deepEqual(pillarTermsForTitle('Current account surplus widens'), [], '"rent" must not match "current"');
+  assert.deepEqual(pillarTermsForTitle('Rents climb again in Tokyo').map((t) => t.term), ['rents']);
+  assert.deepEqual(pillarNamesForTitle('Japan birth rate hits record low as childcare costs rise'), ['Family and demography']);
+  assert.deepEqual(pillarNamesForTitle('Layoffs spark protests over cost-of-living'), ['Roles and purpose', 'Material pressure', 'Institutional cohesion']);
+
+  const now = Date.now();
+  const H = (title: string, link: string, ageH: number) => ({ title, source: 'Wire', link, publishedAt: now - ageH * 3_600_000 });
+  const archive = [
+    H('Japan birth rate hits record low', 'https://e.x/1', 5),
+    H('Korea birth rate rebounds slightly', 'https://e.x/2', 1),
+    H('Birth rates fall across Europe', 'https://e.x/3', 2),
+    H('Volunteers clear storm debris in Ohio', 'https://e.x/4', 3),
+    H('Current account surplus widens', 'https://e.x/5', 1),
+  ];
+  const searched: string[] = [];
+  const search = async (words: string[]) => {
+    searched.push(words.join(' '));
+    return archive.filter((h) => words.every((w) => h.title.toLowerCase().includes(w)));
+  };
+  const japan = { iso3: 'JPN', name: 'Japan' };
+  const pulse = await gatherPillarPulse(search, 168, japan);
+  assert.ok(pulse);
+  const family = pulse.pillars.find((p) => p.id === 'family')!;
+  assert.equal(family.count, 3);
+  assert.equal(family.countryCount, 1);
+  assert.equal(family.headlines[0]!.title, 'Japan birth rate hits record low', 'country headlines first');
+  assert.equal(family.headlines[1]!.title, 'Korea birth rate rebounds slightly', 'then newest');
+  assert.equal(pulse.pillars.find((p) => p.id === 'connection')!.count, 1);
+  assert.equal(pulse.pillars.find((p) => p.id === 'material')!.count, 0, 'substring hit on "current" is dropped');
+  assert.ok(searched.includes('birth rate') && searched.includes('rent'));
+
+  const text = formatPulseForPrompt(pulse, japan);
+  assert.match(text, /last 7 days/);
+  assert.match(text, /Family and demography: 3 headlines, 1 naming Japan/);
+  assert.match(text, /"Japan birth rate hits record low" \(Wire\)/);
+
+  assert.equal(await gatherPillarPulse(async () => null, 168, japan), null);
+  assert.match(formatPulseForPrompt(null, japan), /could not be read/);
+});
+
+test('Lens brief prompt carries the news pulse and parses newsNote', () => {
+  const japan = findLensCountry('JPN')!;
+  const msgs = buildLensMessages(japan, [], { competence: 50, relatedness: 50, autonomy: 50 }, 40, 'PULSE BLOCK');
+  assert.match(msgs[1]!.content, /PULSE BLOCK/);
+  assert.match(msgs[0]!.content, /"newsNote"/);
+  const brief = parseLensBrief(JSON.stringify({
+    finding: 'f', newsNote: 'Family headlines dominate.', connectionNote: 'c', advocate: 'a', skeptic: 's',
+    verdict: 'mixed', verdictReason: 'r', brightSpots: [], plan: [],
+  }));
+  assert.equal(brief?.newsNote, 'Family headlines dominate.');
 });

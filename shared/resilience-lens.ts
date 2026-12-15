@@ -104,6 +104,8 @@ export interface LensPlanStep {
 export interface LensBrief {
   finding: string;
   connectionNote: string;
+  /** How this week's headlines touch the pillars; empty when the model gave none. */
+  newsNote: string;
   advocate: string;
   skeptic: string;
   verdict: Verdict;
@@ -122,5 +124,37 @@ export interface LensResponse {
   /** Why the brief is missing, when it is. */
   briefError: string | null;
   model: string | null;
+  generatedAt: string;
+  /** This week's headlines matched to the pillars; null when the archive was unreadable. */
+  pulse: LensPulse | null;
+}
+
+export interface LensPulseHeadline {
+  title: string;
+  source: string;
+  link: string;
+  publishedAt: number;
+  /** The pillar terms the title matched, e.g. "layoffs". */
+  terms: string[];
+  /** True when the title names the selected country. */
+  mentionsCountry: boolean;
+}
+
+export interface LensPulsePillar {
+  id: PillarId;
+  name: string;
+  /** Distinct headlines in the window matching any of the pillar's terms. */
+  count: number;
+  /** True when a term hit the search's result cap, so count is a floor. */
+  capped: boolean;
+  /** How many of them name the selected country. */
+  countryCount: number;
+  /** Up to 3, those naming the country first, then newest. */
+  headlines: LensPulseHeadline[];
+}
+
+export interface LensPulse {
+  windowHours: number;
+  pillars: LensPulsePillar[];
   generatedAt: string;
 }

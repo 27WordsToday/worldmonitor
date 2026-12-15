@@ -65,3 +65,16 @@ test('handler rejects bad requests before touching the model', async () => {
   assert.equal((await post(JSON.stringify({ question: 'x' }))).status, 400);
   assert.equal((await post(JSON.stringify({ question: 'Hello there' }), { 'Sec-Fetch-Site': 'cross-site' })).status, 403);
 });
+
+test('buildJoshuaMessages tags headlines with Resilience Lens pillars', async () => {
+  const { pillarNamesForTitle } = await import('../server/resilience-lens/pillar-news.ts');
+  const heads = [
+    { title: 'Japan birth rate hits record low', source: 'NHK', link: 'https://e.x/1', publishedAt: 0 },
+    { title: 'Ceasefire talks resume', source: 'Reuters', link: 'https://e.x/2', publishedAt: 0 },
+  ];
+  const msgs = buildJoshuaMessages('Q?', [], heads, [], 0, pillarNamesForTitle);
+  const user = msgs[msgs.length - 1]!.content;
+  assert.match(user, /\[1\] Japan birth rate hits record low \(NHK, under 1h ago\) \{pillar: Family and demography\}/);
+  assert.match(user, /\[2\] Ceasefire talks resume \(Reuters, under 1h ago\)\n/);
+  assert.match(msgs[0]!.content, /tagged \{pillar: \.\.\.\}/);
+});

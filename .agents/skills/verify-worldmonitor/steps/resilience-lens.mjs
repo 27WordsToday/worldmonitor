@@ -6,6 +6,9 @@ import { seedProfile, waitForBoot } from './_profile.mjs';
 const sig = (label, value, unit, change, higherIsWorse = false, neutral = false) =>
   ({ label, value, unit, year: 2023, change, higherIsWorse, neutral, source: 'World Bank' });
 
+const hl = (title, source, mentionsCountry) => ({ title, source, link: 'https://example.com/' + encodeURIComponent(title), publishedAt: 0, terms: [], mentionsCountry });
+const pp = (id, name, count, countryCount, headlines, capped = false) => ({ id, name, count, capped, countryCount, headlines });
+
 function fixture(iso3, name) {
   return {
     country: { iso3, name },
@@ -22,6 +25,7 @@ function fixture(iso3, name) {
     brief: {
       finding: `${name} is materially strong while family formation and some roles thin.`,
       connectionNote: 'No public loneliness or membership series here; check national time-use and social-capital surveys.',
+      newsNote: `This week's coverage leans on family and material pressure; one headline names ${name}'s record-low births, which fits the falling fertility score.`,
       advocate: 'Births per woman fell 0.24 in a decade and the suicide rate rose 1.9 per 100,000 while income grew. That is comfort rising as ties and roles weaken.',
       skeptic: 'Labour-force participation is nearly flat and youth NEET fell 1.6 points, so roles are not collapsing. Lower fertility also tracks housing costs and later education.',
       verdict: 'mixed',
@@ -39,6 +43,18 @@ function fixture(iso3, name) {
     briefError: null,
     model: 'qwen3.5:9b',
     generatedAt: '2026-12-14T23:50:00.000Z',
+    pulse: {
+      windowHours: 168,
+      generatedAt: '2026-12-15T23:00:00.000Z',
+      pillars: [
+        pp('connection', 'Connection', 2, 0, [hl('Volunteers clear storm debris in Ohio', 'AP', false)]),
+        pp('roles', 'Roles and purpose', 9, 1, [hl(`${name} factory layoffs deepen`, 'Reuters', true), hl('Tech job cuts spread to Europe', 'BBC', false)]),
+        pp('family', 'Family and demography', 6, 1, [hl(`${name} birth rate hits record low`, 'NHK', true), hl('Birth rates fall across Europe', 'Guardian', false)]),
+        pp('material', 'Material pressure', 20, 0, [hl('Inflation cools in eurozone', 'FT', false)], true),
+        pp('institutions', 'Institutional cohesion', 14, 0, [hl('Protests over corruption spread in capital', 'Al Jazeera', false)]),
+        pp('despair', 'Despair signals', 0, 0, []),
+      ],
+    },
   };
 }
 
@@ -68,7 +84,7 @@ export default async function ({ page, shot, log, expectVisible, base }) {
   await shot('lens-usa');
 
   const text = (await panel.locator('.rl-wrap').textContent()) ?? '';
-  for (const want of ['Withdrawal index', 'Six pillars', 'Advocate', 'Skeptic', 'mixed', 'Starter plan', 'qwen3.5:9b', '$65,020']) {
+  for (const want of ['In the news this week', 'record-low births', '20+ headlines', '1 name United States', 'None this week.', 'Withdrawal index', 'Six pillars', 'Advocate', 'Skeptic', 'mixed', 'Starter plan', 'qwen3.5:9b', '$65,020']) {
     if (!text.includes(want)) throw new Error(`panel text missing "${want}"`);
   }
 
@@ -77,6 +93,8 @@ export default async function ({ page, shot, log, expectVisible, base }) {
   const saved = await page.evaluate(() => localStorage.getItem('wm-resilience-lens-country'));
   if (saved !== 'JPN') throw new Error(`country not persisted: ${saved}`);
   await shot('lens-japan');
+  await panel.locator('.rl-news').scrollIntoViewIfNeeded();
+  await shot('news-this-week');
   await panel.locator('.rl-voices').scrollIntoViewIfNeeded();
   await shot('lens-voices');
   await panel.locator('.rl-plan').scrollIntoViewIfNeeded();

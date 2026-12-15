@@ -20,10 +20,11 @@ Rules:
 - verdict is the strength of evidence for erosion: "strong", "mixed" or "weak".
 - Bright spots: kinds of community institutions known to be active in this country that build friction, roles or duty (for example repair cafes, men's sheds, apprenticeships, choirs, volunteer fire brigades, mutual-aid groups). Name a real, well-known organisation only if you are confident it exists; otherwise describe the kind.
 - The starter plan has exactly 3 concrete first moves a neighbourhood could make, each tied to one need.
+- This week's headlines are a sample of world news coverage, not a measure of the country's trend. In newsNote you may quote a headline briefly; prefer ones naming the country. Never treat a headline count as a statistic about the country.
 - Plain, direct English. No emojis.
 
 Reply with ONE JSON object and nothing else, in exactly this shape:
-{"finding":"one sentence headline","connectionNote":"1-2 sentences on social connection: what the social support and generosity positions suggest, and what local checks (trust in neighbours, membership, loneliness) would add","advocate":"2-3 sentences","skeptic":"2-3 sentences","verdict":"strong|mixed|weak","verdictReason":"one sentence","brightSpots":[{"name":"...","what":"one sentence","anchor":"friction|roles|duty|boundaries"}],"plan":[{"step":"...","why":"one sentence","need":"competence|relatedness|autonomy"}]}`;
+{"finding":"one sentence headline","newsNote":"1-2 sentences linking this week's headlines to the pillars: which pillars the news is touching and whether it fits or cuts against the yearly numbers; say plainly if the headlines do not touch them","connectionNote":"1-2 sentences on social connection: what the social support and generosity positions suggest, and what local checks (trust in neighbours, membership, loneliness) would add","advocate":"2-3 sentences","skeptic":"2-3 sentences","verdict":"strong|mixed|weak","verdictReason":"one sentence","brightSpots":[{"name":"...","what":"one sentence","anchor":"friction|roles|duty|boundaries"}],"plan":[{"step":"...","why":"one sentence","need":"competence|relatedness|autonomy"}]}`;
 
 function formatSignal(s: LensPillar['signals'][number]): string {
   if (s.value == null) return `  - ${s.label}: no data`;
@@ -37,6 +38,7 @@ export function buildLensMessages(
   pillars: LensPillar[],
   needs: Record<NeedId, number | null>,
   withdrawalIndex: number | null,
+  pulseText = '',
 ): Array<{ role: string; content: string }> {
   const lines = pillars.map((p) => {
     const score = p.score == null ? 'not scored (no hard data)' : `${p.score}/100`;
@@ -51,7 +53,7 @@ ${lines.join('\n\n')}
 
 Needs: competence ${fmt(needs.competence)}, relatedness ${fmt(needs.relatedness)}, autonomy ${fmt(needs.autonomy)}.
 Withdrawal ("Beautiful Ones") index: ${fmt(withdrawalIndex)} (higher means more withdrawal from roles and ties).
-
+${pulseText ? `\n${pulseText}\n` : ''}
 Write the brief as the JSON object described. /no_think`;
   return [
     { role: 'system', content: LENS_SYSTEM_PROMPT },
@@ -100,6 +102,7 @@ export function parseLensBrief(text: string): LensBrief | null {
   const brief: LensBrief = {
     finding: str(o.finding, 300),
     connectionNote: str(o.connectionNote, 500),
+    newsNote: str(o.newsNote, 500),
     advocate: str(o.advocate, 900),
     skeptic: str(o.skeptic, 900),
     verdict: VERDICTS.includes(verdict) ? verdict : 'mixed',

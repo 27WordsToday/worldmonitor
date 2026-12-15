@@ -126,6 +126,7 @@ How to answer:
 - For anything about current events, use ONLY the numbered headlines provided. Cite them inline like [3]. Headlines are titles only: do not claim details they do not state.
 - If the headlines do not cover the question, say so plainly, then give at most two sentences of general background, clearly marked as background.
 - When Resilience Lens scores are provided for a country, you may use them (0-100, higher is healthier). They come from World Bank indicators and the World Happiness Report.
+- Some headlines are tagged {pillar: ...} with the Resilience Lens pillar they touch (Connection, Roles and purpose, Family and demography, Material pressure, Institutional cohesion, Despair signals). When it helps, say which pillar a story touches. A few headlines are a sample of coverage, not proof of a trend.
 - Never invent numbers, quotes, casualty counts or dates.
 - Keep answers under 170 words. Your words may be read aloud.
 - You may begin a first answer with "Greetings." once; do not repeat it.`;
@@ -147,11 +148,16 @@ export function buildJoshuaMessages(
   headlines: JoshuaHeadline[] | null,
   lenses: CountryLens[],
   nowMs = Date.now(),
+  /** Pillar names a title touches; injected so this module stays free of the matcher. */
+  pillarsOf: (title: string) => string[] = () => [],
 ): Array<{ role: string; content: string }> {
   const news = headlines === null
     ? 'Headline history is unavailable right now.'
     : headlines.length
-      ? headlines.map((h, i) => `[${i + 1}] ${h.title} (${h.source}, ${fmtTime(h.publishedAt, nowMs)})`).join('\n')
+      ? headlines.map((h, i) => {
+        const tags = pillarsOf(h.title);
+        return `[${i + 1}] ${h.title} (${h.source}, ${fmtTime(h.publishedAt, nowMs)})${tags.length ? ` {pillar: ${tags.join(', ')}}` : ''}`;
+      }).join('\n')
       : 'No headlines matched.';
   const lens = lenses.length ? `\n\nResilience Lens scores:\n${lenses.map(formatLens).join('\n')}` : '';
   const messages: Array<{ role: string; content: string }> = [{ role: 'system', content: JOSHUA_SYSTEM_PROMPT }];

@@ -111,6 +111,37 @@ export class ResilienceLensPanel extends Panel {
     return h('div', { className: 'rl-controls' }, select, refresh);
   }
 
+  /** This week's headlines matched to each pillar, with Joshua's note linking them to the scores. */
+  private newsSection(d: LensResponse): HTMLElement {
+    const pulse = d.pulse;
+    const note = d.brief?.newsNote ? h('p', { className: 'rl-news-note' }, d.brief.newsNote) : null;
+    if (!pulse) {
+      return h('div', { className: 'rl-section' }, h('h3', null, 'In the news this week'), note,
+        h('p', { className: 'rl-note rl-muted' }, 'The headline archive could not be read.'));
+    }
+    const days = Math.round(pulse.windowHours / 24);
+    const rows = pulse.pillars.map((p) => {
+      const count = `${p.count}${p.capped ? '+' : ''}`;
+      const local = p.countryCount ? ` · ${p.countryCount} name ${d.country.name}` : '';
+      const links = p.headlines.slice(0, 2).map((x) => {
+        const safe = /^https?:\/\//i.test(x.link);
+        return h('li', null,
+          safe ? h('a', { href: x.link, target: '_blank', rel: 'noopener noreferrer' }, x.title) : h('span', null, x.title),
+          h('small', null, ` · ${x.source}${x.mentionsCountry ? '' : ' · elsewhere'}`));
+      });
+      return h('div', { className: 'rl-news-row' },
+        h('div', { className: 'rl-row' }, h('b', null, p.name), h('span', { className: 'rl-muted' }, `${count} headlines${local}`)),
+        links.length ? h('ul', { className: 'rl-news-list' }, ...links) : h('small', { className: 'rl-muted' }, 'None this week.'),
+      );
+    });
+    return h('div', { className: 'rl-section' },
+      h('h3', null, 'In the news this week'),
+      note,
+      h('small', { className: 'rl-muted' }, `Headlines from the last ${days} days of the world feeds that touch each pillar, matched by word lists. A sample of coverage, not a trend.`),
+      h('div', { className: 'rl-news' }, ...rows),
+    );
+  }
+
   private render(d: LensResponse): void {
     const b = d.brief;
     const finding = b?.finding || `${d.country.name}: indicator scores below.`;
@@ -135,6 +166,8 @@ export class ResilienceLensPanel extends Panel {
           : [h('div', { className: 'rl-sig rl-muted' }, 'No data')]),
         p.id === 'connection' && b?.connectionNote ? h('p', { className: 'rl-note rl-muted' }, b.connectionNote) : null,
       ));
+
+    const news = this.newsSection(d);
 
     const voices = b
       ? h('div', { className: 'rl-section' },
@@ -183,6 +216,7 @@ export class ResilienceLensPanel extends Panel {
           h('div', { className: 'rl-needs' }, ...needs),
         ),
         h('div', { className: 'rl-section' }, h('h3', null, 'Six pillars'), h('div', { className: 'rl-pillars' }, ...pillars)),
+        news,
         voices,
         spots,
         plan,

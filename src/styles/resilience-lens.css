@@ -69,3 +69,10 @@
 .rl-plan span { color: var(--text-dim); font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); }
 .rl-note { margin: 10px 0 0; font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); }
 .rl-foot { margin: 14px 0 0; font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1)); color: var(--text-dim); }
+
+.rl-news { display: grid; gap: 8px; margin-top: 8px; }
+.rl-news-row { padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.rl-news-note { margin: 0 0 6px; font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); }
+.rl-news-list { margin: 4px 0 0; padding-inline-start: 18px; display: grid; gap: 2px; font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); }
+.rl-news-list a { color: var(--text); }
+.rl-news-list small { color: var(--text-dim); }

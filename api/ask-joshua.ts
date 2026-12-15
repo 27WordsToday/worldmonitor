@@ -24,6 +24,7 @@ import {
   searchHeadlineHistory,
 } from '../server/worldmonitor/news/v1/_headline-history';
 import { fetchCountrySeries, scorePillars } from '../server/resilience-lens/indicators';
+import { pillarNamesForTitle } from '../server/resilience-lens/pillar-news';
 import {
   buildJoshuaMessages,
   citedNumbers,
@@ -93,7 +94,7 @@ async function answer(question: string, history: AskJoshuaTurn[]): Promise<AskJo
   };
   try {
     const result = await callLlm({
-      messages: buildJoshuaMessages(question, history, headlines, lenses),
+      messages: buildJoshuaMessages(question, history, headlines, lenses, Date.now(), pillarNamesForTitle),
       temperature: 0.3,
       maxTokens: 700,
       timeoutMs: LLM_TIMEOUT_MS,
