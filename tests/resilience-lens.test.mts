@@ -57,6 +57,20 @@ test('scorePillars bands values, leaves missing pillars unscored and derives nee
   assert.equal(out.withdrawalIndex, 20); // 100 - mean(roles 60, family 100)
 });
 
+test('fetchCountrySeries fills Connection from the bundled World Happiness Report data', async () => {
+  const fake = (async () => new Response(JSON.stringify(wb([])), { status: 200 })) as typeof fetch;
+  const series = await fetchCountrySeries('USA', fake, 1000, 3, 0);
+  assert.ok(series['WHR.SOCIAL']!.length >= 5, 'social support years');
+  assert.equal(series['WHR.SOCIAL']![0]!.year, 2025);
+  assert.ok(series['WHR.GENEROSITY']!.length >= 5, 'generosity years');
+  // Bundled series are never requested from the World Bank.
+  const asked: string[] = [];
+  await fetchCountrySeries('USA', (async (u: RequestInfo | URL) => { asked.push(String(u)); return new Response('[]'); }) as typeof fetch, 1000, 3, 0);
+  assert.ok(!asked.some((u) => u.includes('WHR.')));
+  const { pillars } = scorePillars(series);
+  assert.equal(pillars.find((p) => p.id === 'connection')!.score, Math.round(series['WHR.SOCIAL']![0]!.value));
+});
+
 test('worldBankUrl adds the WGI source only where needed', () => {
   const ge = INDICATORS.find((d) => d.code === 'GOV_WGI_GE.EST')!;
   const tfr = INDICATORS.find((d) => d.code === 'SP.DYN.TFRT.IN')!;
@@ -137,6 +151,6 @@ test('buildLensMessages includes the numbers and never offers missing data as va
   assert.equal(system!.role, 'system');
   assert.match(user!.content, /Country: United States/);
   assert.match(user!.content, /Births per woman: 1\.6 \(2023\), change over ~10 years: -0\.3/);
-  assert.match(user!.content, /Connection \[need: relatedness\] score not scored/);
+  assert.match(user!.content, /Social support \(vs other countries, 0–100\): no data/);
   assert.match(user!.content, /Rule of law \(−2\.5 to 2\.5\): no data/);
 });

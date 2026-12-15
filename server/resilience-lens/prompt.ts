@@ -10,6 +10,8 @@ Lens: Self-Determination Theory. People and communities do well when three needs
 - relatedness: real ties to other people ("micro-cultures", family, neighbours)
 - autonomy: agency and a purpose beyond oneself ("transcendent duty")
 
+Social support and generosity are positions relative to other countries in the same year (World Happiness Report, Gallup), not percentages; their change means the country rose or fell against others.
+
 Older theories are HYPOTHESES to test, never assumptions: Malthus (resource pressure), Calhoun's "Beautiful Ones" (withdrawal under comfort), Glubb and Turchin (institutional decline). All are debated; Calhoun's mouse results do not transfer cleanly to people.
 
 Rules:
@@ -21,7 +23,7 @@ Rules:
 - Plain, direct English. No emojis.
 
 Reply with ONE JSON object and nothing else, in exactly this shape:
-{"finding":"one sentence headline","connectionNote":"1-2 sentences on social connection; there is no hard data for it here, so say what would need checking","advocate":"2-3 sentences","skeptic":"2-3 sentences","verdict":"strong|mixed|weak","verdictReason":"one sentence","brightSpots":[{"name":"...","what":"one sentence","anchor":"friction|roles|duty|boundaries"}],"plan":[{"step":"...","why":"one sentence","need":"competence|relatedness|autonomy"}]}`;
+{"finding":"one sentence headline","connectionNote":"1-2 sentences on social connection: what the social support and generosity positions suggest, and what local checks (trust in neighbours, membership, loneliness) would add","advocate":"2-3 sentences","skeptic":"2-3 sentences","verdict":"strong|mixed|weak","verdictReason":"one sentence","brightSpots":[{"name":"...","what":"one sentence","anchor":"friction|roles|duty|boundaries"}],"plan":[{"step":"...","why":"one sentence","need":"competence|relatedness|autonomy"}]}`;
 
 function formatSignal(s: LensPillar['signals'][number]): string {
   if (s.value == null) return `  - ${s.label}: no data`;

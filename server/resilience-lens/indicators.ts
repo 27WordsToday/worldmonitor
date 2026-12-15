@@ -7,6 +7,7 @@
  * dashboard, not a published index.
  */
 import type { LensPillar, LensSignal, NeedId, PillarId } from '../../shared/resilience-lens';
+import { WHR_CONNECTION, WHR_REPORT } from './whr-connection.generated';
 
 export interface IndicatorDef {
   code: string;
@@ -26,12 +27,18 @@ export interface IndicatorDef {
   /** Maps the latest value to 0–100 (higher healthier); null = shown but not scored. */
   score: ((v: number) => number) | null;
   sourceName: string;
+  /** Bundled yearly data (not fetched from the World Bank). */
+  local?: 'whr-social' | 'whr-generosity';
 }
 
 const clamp = (v: number): number => Math.max(0, Math.min(100, v));
 const band = (v: number, lo: number, hi: number): number => clamp(((v - lo) / (hi - lo)) * 100);
 
 export const INDICATORS: readonly IndicatorDef[] = [
+  { code: 'WHR.SOCIAL', local: 'whr-social', pillar: 'connection', label: 'Social support (vs other countries, 0–100)', unit: '', decimals: 1, higherIsWorse: false,
+    score: (v) => clamp(v), sourceName: `${WHR_REPORT} (Gallup World Poll)` },
+  { code: 'WHR.GENEROSITY', local: 'whr-generosity', pillar: 'connection', label: 'Generosity (vs other countries, 0–100)', unit: '', decimals: 1, higherIsWorse: false,
+    score: null, sourceName: `${WHR_REPORT} (Gallup World Poll)` },
   { code: 'SP.DYN.TFRT.IN', pillar: 'family', label: 'Births per woman', unit: '', decimals: 2, higherIsWorse: false,
     score: (v) => band(v, 1.0, 2.1), sourceName: 'World Bank / UN Population Division' },
   { code: 'SP.POP.65UP.TO.ZS', pillar: 'family', label: 'Population aged 65+', unit: '%', decimals: 1, higherIsWorse: false,
@@ -89,6 +96,13 @@ const round = (v: number, d: number): number => {
   const f = 10 ** d;
   return Math.round(v * f) / f;
 };
+
+/** Reads a bundled World Happiness Report series for one country, newest first. */
+export function whrSeries(iso3: string, which: 'whr-social' | 'whr-generosity'): Reading[] {
+  const rows = WHR_CONNECTION[iso3] ?? [];
+  const col = which === 'whr-social' ? 1 : 2;
+  return rows.flatMap((r) => (typeof r[col] === 'number' ? [{ year: r[0], value: r[col] as number }] : []));
+}
 
 /** Builds a display signal from a series: latest value and its change over ~10 years. */
 export function toSignal(def: IndicatorDef, series: Reading[]): LensSignal {
@@ -189,7 +203,8 @@ export async function fetchCountrySeries(
   };
 
   const results: Record<string, Reading[]> = {};
-  const queue = [...INDICATORS];
+  for (const def of INDICATORS) if (def.local) results[def.code] = whrSeries(iso3, def.local);
+  const queue = INDICATORS.filter((d) => !d.local);
   const worker = async () => {
     for (let def = queue.shift(); def; def = queue.shift()) {
       const places = [{ code: def.code, source: def.source as number | null | undefined }, ...(def.altCodes ?? [])

@@ -132,9 +132,8 @@ export class ResilienceLensPanel extends Panel {
               h('span', null, s.label),
               h('span', { className: 'rl-val' }, formatValue(s), s.year ? h('small', null, ` ${s.year}`) : null, ' ', changeNode(s)),
             ))
-          : [h('div', { className: 'rl-sig rl-muted' }, p.id === 'connection'
-              ? (b?.connectionNote || 'No hard data yet (loneliness and membership surveys are not in public APIs).')
-              : 'No data')]),
+          : [h('div', { className: 'rl-sig rl-muted' }, 'No data')]),
+        p.id === 'connection' && b?.connectionNote ? h('p', { className: 'rl-note rl-muted' }, b.connectionNote) : null,
       ));
 
     const voices = b
