@@ -114,6 +114,7 @@ export const PANEL_SCOPE_BEHAVIOUR: Readonly<Record<string, PanelScopeBehaviour>
   species: 'unsupported', // Conservation Wins
   'live-news': 'unsupported', // Live News
   insights: 'unsupported', // AI Insights
+  'resilience-lens': 'unsupported', // Resilience Lens (one country picked in the panel)
   'commodity-news': 'unsupported', // Commodity News
   energy: 'unsupported', // Energy & Resources
   'mining-news': 'unsupported', // Mining News

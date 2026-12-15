@@ -139,6 +139,7 @@ export const DASHBOARD_PANEL_NAMES: Readonly<Record<string, readonly string[]>> 
   "regionalStartups": ["Global Startup News"],
   "renewable": ["Renewable Energy"],
   "reservoir-levels": ["Strategic Water Levels"],
+  "resilience-lens": ["Resilience Lens"],
   "sanctions-pressure": ["Sanctions Pressure"],
   "satellite-fires": ["Fires"],
   "science": ["Science"],

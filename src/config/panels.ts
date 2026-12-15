@@ -36,6 +36,8 @@ const FULL_PANELS: Record<string, PanelConfig> = {
   // Starter Row 1-2: core news, AI synthesis, country risk, markets
   politics: { name: 'World News', enabled: true, priority: 1 },
   insights: { name: 'AI Insights', enabled: true, priority: 1 },
+  // LifeTrackLab fork: social resilience through Self-Determination Theory (local LLM).
+  'resilience-lens': { name: 'Resilience Lens', enabled: true, priority: 1 },
   cii: { name: 'Country Instability', enabled: true, priority: 1, ...(_desktop && { premium: 'enhanced' as const }) },
   markets: { name: 'Markets', enabled: true, priority: 1 },
   // Core regional feeds, commodities/energy, risk, and supply chain
@@ -1611,7 +1613,7 @@ const PANEL_CATEGORY_MAP_DEF = {
   // shared with the energy variant, which has no dedicated category block.
   intelligence: {
     labelKey: 'header.panelCatIntelligence',
-    panelKeys: ['cii', 'strategic-risk', 'threat-timeline', 'intel', 'gdelt-intel', 'cascade', 'telegram-intel', 'x-intel', 'forecast', 'investigation-war-room', 'cross-source-signals', 'regional-intelligence', 'deduction', 'media-perspective', 'chat-analyst', 'thermal-escalation', 'social-velocity', 'geo-hubs'],
+    panelKeys: ['cii', 'strategic-risk', 'threat-timeline', 'intel', 'gdelt-intel', 'cascade', 'telegram-intel', 'x-intel', 'forecast', 'investigation-war-room', 'cross-source-signals', 'regional-intelligence', 'deduction', 'media-perspective', 'chat-analyst', 'thermal-escalation', 'social-velocity', 'geo-hubs', 'resilience-lens'],
     variants: ['full'],
   },
   correlation: {

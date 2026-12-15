@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  INDICATORS,
+  fetchCountrySeries,
+  parseWorldBankSeries,
+  scorePillars,
+  toSignal,
+  worldBankUrl,
+} from '../server/resilience-lens/indicators.ts';
+import { buildLensMessages, extractJsonObject, parseLensBrief } from '../server/resilience-lens/prompt.ts';
+import { findLensCountry } from '../shared/resilience-lens.ts';
+
+const wb = (rows: Array<[string, number | null]>) => [
+  { page: 1, pages: 1, per_page: 15, total: rows.length },
+  rows.map(([date, value]) => ({ date, value, indicator: { id: 'X' }, countryiso3code: 'USA' })),
+];
+
+test('parseWorldBankSeries keeps non-null readings newest first and tolerates junk', () => {
+  const series = parseWorldBankSeries(wb([['2013', 1.9], ['2023', 1.6], ['2022', null]]));
+  assert.deepEqual(series, [{ year: 2023, value: 1.6 }, { year: 2013, value: 1.9 }]);
+  assert.deepEqual(parseWorldBankSeries([{ message: 'Invalid value' }]), []);
+  assert.deepEqual(parseWorldBankSeries(null), []);
+});
+
+test('toSignal reports the change against the reading nearest ten years back', () => {
+  const def = INDICATORS.find((d) => d.code === 'SP.DYN.TFRT.IN')!;
+  const s = toSignal(def, parseWorldBankSeries(wb([['2023', 1.62], ['2018', 1.73], ['2013', 1.86], ['2012', 1.88]])));
+  assert.equal(s.value, 1.62);
+  assert.equal(s.year, 2023);
+  assert.equal(s.change, -0.24);
+  // Under six years of history: no change claimed.
+  const short = toSignal(def, parseWorldBankSeries(wb([['2023', 1.6], ['2020', 1.7]])));
+  assert.equal(short.change, null);
+});
+
+test('scorePillars bands values, leaves missing pillars unscored and derives needs', () => {
+  const s = (v: number) => [{ year: 2023, value: v }];
+  const out = scorePillars({
+    'SP.DYN.TFRT.IN': s(2.1), // family 100
+    'SL.TLF.CACT.ZS': s(60), // 50
+    'SL.UEM.NEET.ZS': s(10), // 70 → roles 60
+    'NY.GDP.PCAP.KD': s(10 ** 4.8), // 100
+    'FP.CPI.TOTL.ZG': s(2), // 100 → material 100
+    'SH.STA.SUIC.P5': s(25), // despair 0
+  });
+  const byId = Object.fromEntries(out.pillars.map((p) => [p.id, p.score]));
+  assert.equal(byId.family, 100);
+  assert.equal(byId.roles, 60);
+  assert.equal(byId.material, 100);
+  assert.equal(byId.despair, 0);
+  assert.equal(byId.connection, null);
+  assert.equal(byId.institutions, null);
+  assert.equal(out.needs.competence, 80);
+  assert.equal(out.needs.relatedness, 100);
+  assert.equal(out.needs.autonomy, 0);
+  assert.equal(out.withdrawalIndex, 20); // 100 - mean(roles 60, family 100)
+});
+
+test('worldBankUrl adds the WGI source only where needed', () => {
+  const ge = INDICATORS.find((d) => d.code === 'GE.EST')!;
+  const tfr = INDICATORS.find((d) => d.code === 'SP.DYN.TFRT.IN')!;
+  assert.match(worldBankUrl('USA', ge), /indicator\/GE\.EST\?format=json&mrv=15&per_page=15&source=3$/);
+  assert.doesNotMatch(worldBankUrl('USA', tfr), /source=/);
+});
+
+test('fetchCountrySeries turns failures into empty series', async () => {
+  const fake = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('SP.DYN.TFRT.IN')) return new Response(JSON.stringify(wb([['2023', 1.6]])), { status: 200 });
+    if (url.includes('GE.EST')) throw new Error('network down');
+    return new Response('nope', { status: 500 });
+  }) as typeof fetch;
+  const series = await fetchCountrySeries('USA', fake, 1000);
+  assert.deepEqual(series['SP.DYN.TFRT.IN'], [{ year: 2023, value: 1.6 }]);
+  assert.deepEqual(series['GE.EST'], []);
+  assert.deepEqual(series['FP.CPI.TOTL.ZG'], []);
+});
+
+test('extractJsonObject finds JSON inside prose and fences, braces in strings included', () => {
+  assert.deepEqual(extractJsonObject('Sure!\n```json\n{"a":"x}y","b":{"c":1}}\n```'), { a: 'x}y', b: { c: 1 } });
+  assert.equal(extractJsonObject('no json here'), null);
+  assert.equal(extractJsonObject('{"broken": '), null);
+});
+
+test('parseLensBrief validates, trims and defaults unknown enums', () => {
+  const reply = JSON.stringify({
+    finding: 'Ties are thinning.',
+    connectionNote: 'No data.',
+    advocate: 'A',
+    skeptic: 'S',
+    verdict: 'STRONG',
+    verdictReason: 'R',
+    brightSpots: [{ name: 'Repair cafes', what: 'Fix things', anchor: 'Friction' }, { what: 'no name' }],
+    plan: [{ step: 'One', why: 'w', need: 'competence' }, { step: 'Two', why: 'w', need: 'bogus' }, { step: 'Three', need: 'autonomy' }, { step: 'Four' }],
+  });
+  const brief = parseLensBrief(reply)!;
+  assert.equal(brief.verdict, 'strong');
+  assert.equal(brief.brightSpots.length, 1);
+  assert.equal(brief.brightSpots[0]!.anchor, 'friction');
+  assert.equal(brief.plan.length, 3);
+  assert.equal(brief.plan[1]!.need, 'relatedness');
+  assert.equal(parseLensBrief('{"finding":"x"}'), null);
+});
+
+test('buildLensMessages includes the numbers and never offers missing data as values', () => {
+  const s = (v: number) => [{ year: 2023, value: v }, { year: 2013, value: v + 0.3 }];
+  const { pillars, needs, withdrawalIndex } = scorePillars({ 'SP.DYN.TFRT.IN': s(1.6) });
+  const [system, user] = buildLensMessages(findLensCountry('usa')!, pillars, needs, withdrawalIndex);
+  assert.equal(system!.role, 'system');
+  assert.match(user!.content, /Country: United States/);
+  assert.match(user!.content, /Births per woman: 1\.6 \(2023\), change over ~10 years: -0\.3/);
+  assert.match(user!.content, /Connection \[need: relatedness\] score not scored/);
+  assert.match(user!.content, /Rule of law \(−2\.5 to 2\.5\): no data/);
+});

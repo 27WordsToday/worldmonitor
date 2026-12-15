@@ -164,6 +164,7 @@ const PANEL_CLUSTER: Record<string, PanelChunkName> = {
   CountryDeepDive: 'panels-intel',
   CrossSourceSignals: 'panels-intel', CustomWidget: 'panels-intel',
   Deduction: 'panels-intel',
+  ResilienceLens: 'panels-intel',
   MediaPerspective: 'panels-intel',
   DisasterCorrelation: 'panels-intel',
   EconomicCorrelation: 'panels-intel',
