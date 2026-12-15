@@ -10,6 +10,8 @@ import type { LensPillar, LensSignal, NeedId, PillarId } from '../../shared/resi
 
 export interface IndicatorDef {
   code: string;
+  /** Other codes for the same series, tried in order when `code` returns nothing (the World Bank renames series). */
+  altCodes?: readonly string[];
   /** World Bank source id; omitted for the default WDI source. */
   source?: number;
   pillar: PillarId;
@@ -38,9 +40,10 @@ export const INDICATORS: readonly IndicatorDef[] = [
     score: (v) => (v > 0 ? band(Math.log10(v), 3, 4.8) : 0), sourceName: 'World Bank' },
   { code: 'FP.CPI.TOTL.ZG', pillar: 'material', label: 'Inflation, consumer prices', unit: '%', decimals: 1, higherIsWorse: true,
     score: (v) => clamp(100 - Math.max(0, v - 2) * 8), sourceName: 'World Bank / IMF' },
-  { code: 'GE.EST', source: 3, pillar: 'institutions', label: 'Government effectiveness (−2.5 to 2.5)', unit: '', decimals: 2, higherIsWorse: false,
+  // WGI 2025 revision renamed GE.EST / RL.EST; the old codes now return nothing.
+  { code: 'GOV_WGI_GE.EST', altCodes: ['GOV_WGI_GE_EST', 'GE.EST'], source: 3, pillar: 'institutions', label: 'Government effectiveness (−2.5 to 2.5)', unit: '', decimals: 2, higherIsWorse: false,
     score: (v) => band(v, -2.5, 2.5), sourceName: 'Worldwide Governance Indicators' },
-  { code: 'RL.EST', source: 3, pillar: 'institutions', label: 'Rule of law (−2.5 to 2.5)', unit: '', decimals: 2, higherIsWorse: false,
+  { code: 'GOV_WGI_RL.EST', altCodes: ['GOV_WGI_RL_EST', 'RL.EST'], source: 3, pillar: 'institutions', label: 'Rule of law (−2.5 to 2.5)', unit: '', decimals: 2, higherIsWorse: false,
     score: (v) => band(v, -2.5, 2.5), sourceName: 'Worldwide Governance Indicators' },
   { code: 'SH.STA.SUIC.P5', pillar: 'despair', label: 'Suicide rate per 100,000', unit: '', decimals: 1, higherIsWorse: true,
     score: (v) => clamp(100 - v * 4), sourceName: 'World Bank / WHO' },
@@ -138,9 +141,9 @@ export function scorePillars(seriesByCode: Record<string, Reading[]>): {
   return { pillars, needs, withdrawalIndex: engagement == null ? null : 100 - engagement };
 }
 
-export function worldBankUrl(iso3: string, def: IndicatorDef): string {
+export function worldBankUrl(iso3: string, def: IndicatorDef, code: string = def.code): string {
   const source = def.source ? `&source=${def.source}` : '';
-  return `https://api.worldbank.org/v2/country/${encodeURIComponent(iso3)}/indicator/${encodeURIComponent(def.code)}?format=json&mrv=15&per_page=15${source}`;
+  return `https://api.worldbank.org/v2/country/${encodeURIComponent(iso3)}/indicator/${encodeURIComponent(code)}?format=json&mrv=15&per_page=15${source}`;
 }
 
 /**
@@ -152,17 +155,24 @@ export async function fetchCountrySeries(
   fetchImpl: typeof fetch = (...args) => globalThis.fetch(...args),
   timeoutMs = 10_000,
 ): Promise<Record<string, Reading[]>> {
-  const entries = await Promise.all(INDICATORS.map(async (def) => {
+  const fetchOne = async (def: IndicatorDef, code: string): Promise<Reading[]> => {
     try {
-      const resp = await fetchImpl(worldBankUrl(iso3, def), {
+      const resp = await fetchImpl(worldBankUrl(iso3, def, code), {
         headers: { 'User-Agent': 'WorldMonitor-ResilienceLens/1.0', Accept: 'application/json' },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!resp.ok) return [def.code, []] as const;
-      return [def.code, parseWorldBankSeries(await resp.json())] as const;
+      if (!resp.ok) return [];
+      return parseWorldBankSeries(await resp.json());
     } catch {
-      return [def.code, []] as const;
+      return [];
     }
+  };
+  const entries = await Promise.all(INDICATORS.map(async (def) => {
+    for (const code of [def.code, ...(def.altCodes ?? [])]) {
+      const series = await fetchOne(def, code);
+      if (series.length) return [def.code, series] as const;
+    }
+    return [def.code, []] as const;
   }));
   return Object.fromEntries(entries);
 }

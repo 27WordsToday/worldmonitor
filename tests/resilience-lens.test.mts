@@ -58,9 +58,9 @@ test('scorePillars bands values, leaves missing pillars unscored and derives nee
 });
 
 test('worldBankUrl adds the WGI source only where needed', () => {
-  const ge = INDICATORS.find((d) => d.code === 'GE.EST')!;
+  const ge = INDICATORS.find((d) => d.code === 'GOV_WGI_GE.EST')!;
   const tfr = INDICATORS.find((d) => d.code === 'SP.DYN.TFRT.IN')!;
-  assert.match(worldBankUrl('USA', ge), /indicator\/GE\.EST\?format=json&mrv=15&per_page=15&source=3$/);
+  assert.match(worldBankUrl('USA', ge), /indicator\/GOV_WGI_GE\.EST\?format=json&mrv=15&per_page=15&source=3$/);
   assert.doesNotMatch(worldBankUrl('USA', tfr), /source=/);
 });
 
@@ -68,12 +68,16 @@ test('fetchCountrySeries turns failures into empty series', async () => {
   const fake = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes('SP.DYN.TFRT.IN')) return new Response(JSON.stringify(wb([['2023', 1.6]])), { status: 200 });
-    if (url.includes('GE.EST')) throw new Error('network down');
+    if (url.includes('GE.EST') || url.includes('GE_EST')) throw new Error('network down');
+    // Primary rule-of-law code is empty; the first alternative has data.
+    if (url.includes('/GOV_WGI_RL.EST?')) return new Response(JSON.stringify(wb([])), { status: 200 });
+    if (url.includes('/GOV_WGI_RL_EST?')) return new Response(JSON.stringify(wb([['2024', 1.33]])), { status: 200 });
     return new Response('nope', { status: 500 });
   }) as typeof fetch;
   const series = await fetchCountrySeries('USA', fake, 1000);
   assert.deepEqual(series['SP.DYN.TFRT.IN'], [{ year: 2023, value: 1.6 }]);
-  assert.deepEqual(series['GE.EST'], []);
+  assert.deepEqual(series['GOV_WGI_GE.EST'], []);
+  assert.deepEqual(series['GOV_WGI_RL.EST'], [{ year: 2024, value: 1.33 }]);
   assert.deepEqual(series['FP.CPI.TOTL.ZG'], []);
 });
 

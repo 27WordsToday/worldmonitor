@@ -57,7 +57,7 @@ async function buildLens(iso3: string): Promise<LensResponse> {
       validate: (content) => parseLensBrief(content) !== null,
     });
     if (!result) {
-      briefError = 'No AI model answered. Check LLM_API_URL, LLM_API_KEY and LLM_MODEL in .env, and that Ollama is running.';
+      briefError = 'The AI model did not answer in time or in the expected format. Press Refresh to try again. If it keeps failing, check the server log for [llm] lines and that Ollama is running.';
     } else {
       brief = parseLensBrief(result.content);
       model = result.model;
