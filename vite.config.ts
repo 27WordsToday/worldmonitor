@@ -165,6 +165,7 @@ const PANEL_CLUSTER: Record<string, PanelChunkName> = {
   CrossSourceSignals: 'panels-intel', CustomWidget: 'panels-intel',
   Deduction: 'panels-intel',
   ResilienceLens: 'panels-intel',
+  AskJoshua: 'panels-intel',
   MediaPerspective: 'panels-intel',
   DisasterCorrelation: 'panels-intel',
   EconomicCorrelation: 'panels-intel',

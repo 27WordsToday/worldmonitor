@@ -57,7 +57,7 @@ const EXPECTED_VARIANT_DEFAULT_SNAPSHOTS: Record<DashboardVariant, {
   enabled: number;
   sha256: string;
 }> = {
-  full: { total: 118, enabled: 17, sha256: '02b96b89788e28b12b01f33d1e5edb8ac66ed2db52c53a42b4861b89db078f69' },
+  full: { total: 119, enabled: 17, sha256: 'b27ceeb1561f4521dc0d89a77c2ead66ee178b6602218033d78f33046a7923ba' },
   tech: { total: 42, enabled: 38, sha256: 'ed57fe9a5e41ee6352313c8eeb3342b335d30b278fde2267013ec58c212761ac' },
   finance: { total: 70, enabled: 60, sha256: 'f21275833faedcd2bde547cc729dabd1ec1a9da76d3260d25354bc8c0fca70fa' },
   commodity: { total: 37, enabled: 33, sha256: '9f7a57bffc997a2f31ba0d6d8aad585dd21af81e034593a511df81f45595fee9' },

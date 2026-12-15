@@ -1,0 +1,36 @@
+/* Ask Joshua panel (LifeTrackLab fork). Uses the dashboard's theme and type tokens. */
+.aj-wrap { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; color: var(--text); font-size: calc(var(--fs-sm) * var(--wm-panel-effective-scale, 1)); }
+.aj-controls { display: flex; gap: 6px; justify-content: flex-end; }
+.aj-btn {
+  min-height: 32px; padding: 4px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); font: inherit; font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); cursor: pointer;
+}
+.aj-btn:hover:not(:disabled) { background: var(--surface-hover); }
+.aj-btn:disabled { opacity: 0.5; cursor: default; }
+.aj-btn[aria-pressed='true'] { border-color: var(--semantic-low); color: var(--semantic-low-text); }
+.aj-primary { border-color: var(--text-dim); font-weight: var(--fw-strong); }
+.aj-btn:focus-visible, .aj-input:focus-visible, .aj-chip:focus-visible, .aj-sources a:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+
+.aj-log { flex: 1 1 auto; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+.aj-msg b { display: block; font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1)); letter-spacing: var(--tracking-caps); color: var(--text-dim); font-weight: var(--fw-strong); }
+.aj-msg p { margin: 2px 0 0; line-height: 1.45; white-space: pre-wrap; }
+.aj-you p { color: var(--text-dim); }
+.aj-joshua { padding: 8px 10px; border: 1px solid var(--border); border-left: 2px solid var(--semantic-low); border-radius: var(--radius-sm); background: var(--surface); }
+.aj-sources { margin: 8px 0 0; padding-inline-start: 22px; display: grid; gap: 3px; font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); }
+.aj-sources a { color: var(--text); text-decoration: underline; text-decoration-color: var(--border); }
+.aj-sources a:hover { text-decoration-color: var(--text); }
+.aj-meta { display: block; margin-top: 6px; color: var(--text-dim); font-size: calc(var(--fs-2xs) * var(--wm-panel-effective-scale, 1)); }
+.aj-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.aj-chip {
+  padding: 4px 10px; background: transparent; color: var(--text-dim); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font: inherit; font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); cursor: pointer; text-align: start;
+}
+.aj-chip:hover { color: var(--text); border-color: var(--text-dim); }
+.aj-error { margin: 0; color: var(--semantic-high-text); font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); }
+.aj-status { margin: 0; min-height: 1.2em; color: var(--text-dim); font-size: calc(var(--fs-xs) * var(--wm-panel-effective-scale, 1)); }
+
+.aj-form { display: flex; gap: 6px; align-items: stretch; }
+.aj-input {
+  flex: 1; resize: none; padding: 6px 8px; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); font: inherit; font-size: calc(var(--fs-sm) * var(--wm-panel-effective-scale, 1));
+}

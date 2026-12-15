@@ -13,6 +13,7 @@ export const DASHBOARD_PANEL_NAMES: Readonly<Record<string, readonly string[]>> 
   "airline-intel": ["✈️ Airline Intelligence","Airline Intelligence"],
   "analysis": ["Market Analysis"],
   "asia": ["Asia-Pacific"],
+  "ask-joshua": ["Ask Joshua"],
   "base-metals": ["Base Metals"],
   "bigmac": ["Real Big Mac Index","Big Mac Index"],
   "bonds": ["Fixed Income"],

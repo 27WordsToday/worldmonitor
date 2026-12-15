@@ -4883,6 +4883,9 @@ export class PanelLayoutManager implements AppModule {
     this.lazyPanel('grocery-basket', () =>
       this.importPanel('grocery-basket', () => import('@/components/GroceryBasketPanel'), 'GroceryBasketPanel', (GroceryBasketPanel) => new GroceryBasketPanel()),
     );
+    this.lazyPanel('ask-joshua', () =>
+      this.importPanel('ask-joshua', () => import('@/components/AskJoshuaPanel'), 'AskJoshuaPanel', (AskJoshuaPanel) => new AskJoshuaPanel()),
+    );
     this.lazyPanel('resilience-lens', () =>
       this.importPanel('resilience-lens', () => import('@/components/ResilienceLensPanel'), 'ResilienceLensPanel', (ResilienceLensPanel) => new ResilienceLensPanel()),
     );

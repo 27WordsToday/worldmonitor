@@ -28,6 +28,7 @@ export const PANEL_NATURAL_FOOTPRINTS: Readonly<Record<string, PanelNaturalFootp
   'oil-inventories': { rowSpan: 2 },
   'pipeline-status': { rowSpan: 2 },
   'resilience-lens': { rowSpan: 2 },
+  'ask-joshua': { rowSpan: 2 },
   'sanctions-pressure': { rowSpan: 2 },
   'security-advisories': { rowSpan: 2 },
   'storage-facility-map': { rowSpan: 2 },
