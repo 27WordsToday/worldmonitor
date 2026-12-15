@@ -308,6 +308,11 @@ const STORAGE_ATLAS_PANEL_KEY = 'storage-facility-map';
 const SUPPLY_CHAIN_PANEL_KEY = 'supply-chain';
 import { captureQueuedOpenRequest, isQueuedOpenStale, type QueuedOpenRequest } from '@/utils/queued-open';
 import { noteInvestigationOpenRequested, setActiveInvestigationSnapshot } from '@/services/investigation-state';
+
+// LifeTrackLab fork: the floating analyst dock (bottom right) opens Ask Joshua,
+// the local-LLM panel, instead of the Pro-only WM Analyst. Set to false to restore.
+const HUD_IS_JOSHUA = true;
+const HUD_PANEL_KEY = HUD_IS_JOSHUA ? 'ask-joshua' : 'chat-analyst';
 const INVESTIGATION_WAR_ROOM_PANEL_KEY = 'investigation-war-room';
 
 
@@ -963,9 +968,8 @@ export class PanelLayoutManager implements AppModule {
     window.setTimeout(() => this.scrollToAnalystGridSlot(attemptsLeft - 1), 80);
   }
 
-  private async ensureAnalystPanelInstance(): Promise<AnalystPanelHandle | null> {
+  private async ensureAnalystPanelInstance(key: string = HUD_PANEL_KEY): Promise<AnalystPanelHandle | null> {
     if (this.ctx.isDestroyed) return null;
-    const key = 'chat-analyst';
     const existing = this.ctx.panels[key];
     if (existing) return existing as unknown as AnalystPanelHandle;
 
@@ -1053,7 +1057,13 @@ export class PanelLayoutManager implements AppModule {
           }
           const hud = new AnalystFloatingHud({
             getVariant: () => SITE_VARIANT,
-            isPro: () => hasPremiumAccess(getAuthState()),
+            // LifeTrackLab fork: the dock opens Ask Joshua, which needs no Pro plan.
+            isPro: () => HUD_IS_JOSHUA || hasPremiumAccess(getAuthState()),
+            ...(HUD_IS_JOSHUA ? {
+              name: 'ASK JOSHUA',
+              shortName: 'JOSHUA',
+              stripSummary: 'Ask about the last 24 hours of headlines',
+            } : {}),
             getTier: () => {
               const auth = getAuthState();
               const entitlement = getEntitlementState();
@@ -1084,8 +1094,8 @@ export class PanelLayoutManager implements AppModule {
               });
             },
             onAfterRestore: (panelEl) => {
-              const enabled = Boolean(this.ctx.panelSettings['chat-analyst']?.enabled);
-              this.ctx.panels['chat-analyst']?.toggle(enabled);
+              const enabled = Boolean(this.ctx.panelSettings[HUD_PANEL_KEY]?.enabled);
+              this.ctx.panels[HUD_PANEL_KEY]?.toggle(enabled);
               this.mobilePanelNav?.applyToNewPanel(panelEl);
             },
           });

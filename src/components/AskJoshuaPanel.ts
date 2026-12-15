@@ -95,6 +95,11 @@ export class AskJoshuaPanel extends Panel {
   /** Nothing to load up front; the panel answers on demand. */
   public async fetchData(): Promise<void> {}
 
+  /** Called by the floating dock (bottom right) after it opens this panel. */
+  public focusInput(): void {
+    if (!this.input.disabled) this.input.focus();
+  }
+
   private renderVoiceLabel(): void {
     this.voiceBtn.textContent = this.voiceOn ? 'Voice on' : 'Voice off';
     this.voiceBtn.setAttribute('aria-pressed', String(this.voiceOn));

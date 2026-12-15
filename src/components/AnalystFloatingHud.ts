@@ -38,6 +38,12 @@ export interface AnalystFloatingHudOptions {
   onLauncherAvailabilityChange?(): void;
   /** Reconcile panel visibility & mobile category filtering after returning from the floating host. */
   onAfterRestore?(panelEl: HTMLElement): void;
+  /** Display name, upper case (default "WM ANALYST"). The LifeTrackLab fork docks Ask Joshua here. */
+  name?: string;
+  /** Short name shown when the dock is tucked (default "ANALYST"). */
+  shortName?: string;
+  /** Mobile strip line under the name (default: the variant's analyst summary). */
+  stripSummary?: string;
 }
 
 export interface AnalystOpenRequest {
@@ -114,6 +120,9 @@ function hasStackedModalOutside(ownWindow: HTMLElement): boolean {
  */
 export class AnalystFloatingHud {
   private readonly options: AnalystFloatingHudOptions;
+  private readonly name: string;
+  private readonly shortName: string;
+  private readonly label: string;
   private readonly dockEl: HTMLElement;
   private readonly mobileStripEl: HTMLElement;
   private readonly backdropEl: HTMLElement;
@@ -159,11 +168,15 @@ export class AnalystFloatingHud {
 
   constructor(options: AnalystFloatingHudOptions) {
     this.options = options;
+    this.name = options.name ?? 'WM ANALYST';
+    this.shortName = options.shortName ?? 'ANALYST';
+    // "WM ANALYST" -> "WM Analyst" for titles and labels.
+    this.label = this.name.split(' ').map((w) => (w.length <= 2 ? w : w[0] + w.slice(1).toLowerCase())).join(' ');
 
     // --- Desktop Floating HUD Dock ---
     this.dockEl = document.createElement('section');
     this.dockEl.className = 'analyst-hud-dock';
-    this.dockEl.setAttribute('aria-label', 'WM Analyst briefing dock');
+    this.dockEl.setAttribute('aria-label', `${this.label} briefing dock`);
 
     this.idBtn = document.createElement('button');
     this.idBtn.type = 'button';
@@ -174,7 +187,7 @@ export class AnalystFloatingHud {
     pulse.setAttribute('aria-hidden', 'true');
     this.idNameEl = document.createElement('span');
     this.idNameEl.className = 'analyst-hud-name';
-    this.idNameEl.textContent = 'WM ANALYST';
+    this.idNameEl.textContent = this.name;
     this.idBtn.append(pulse, this.idNameEl);
     this.idBtn.addEventListener('click', () => {
       if (this.isTucked) {
@@ -205,8 +218,8 @@ export class AnalystFloatingHud {
     this.tuckBtn.type = 'button';
     this.tuckBtn.className = 'analyst-hud-tuck';
     this.tuckBtn.textContent = '\u2212';
-    this.tuckBtn.title = 'Minimize WM Analyst dock';
-    this.tuckBtn.setAttribute('aria-label', 'Minimize WM Analyst dock');
+    this.tuckBtn.title = `Minimize ${this.label} dock`;
+    this.tuckBtn.setAttribute('aria-label', `Minimize ${this.label} dock`);
     this.tuckBtn.addEventListener('click', () => {
       this.setTucked(!this.isTucked);
     });
@@ -216,7 +229,7 @@ export class AnalystFloatingHud {
     // --- Phone Sub-Header Briefing Strip ---
     this.mobileStripEl = document.createElement('section');
     this.mobileStripEl.className = 'analyst-mobile-strip';
-    this.mobileStripEl.setAttribute('aria-label', 'WM Analyst');
+    this.mobileStripEl.setAttribute('aria-label', `${this.label}`);
 
     this.mobileBtn = document.createElement('button');
     this.mobileBtn.type = 'button';
@@ -256,7 +269,7 @@ export class AnalystFloatingHud {
     this.windowEl.className = 'analyst-floating-window';
     this.windowEl.setAttribute('role', 'dialog');
     this.windowEl.setAttribute('aria-modal', 'false');
-    this.windowEl.setAttribute('aria-label', 'WM Analyst');
+    this.windowEl.setAttribute('aria-label', `${this.label}`);
     declareOverlay(this.windowEl, { reload: 'blocking' });
     this.windowEl.hidden = true;
 
@@ -270,7 +283,7 @@ export class AnalystFloatingHud {
     winPulse.setAttribute('aria-hidden', 'true');
     const title = document.createElement('span');
     title.className = 'analyst-floating-title';
-    title.textContent = 'WM ANALYST';
+    title.textContent = this.name;
     this.windowStatusEl = document.createElement('span');
     this.windowStatusEl.className = 'analyst-floating-status';
     titleGroup.append(winPulse, title, this.windowStatusEl);
@@ -282,8 +295,8 @@ export class AnalystFloatingHud {
     this.expandBtn.type = 'button';
     this.expandBtn.className = 'analyst-floating-expand';
     this.expandBtn.textContent = 'Expand';
-    this.expandBtn.title = 'Expand WM Analyst';
-    this.expandBtn.setAttribute('aria-label', 'Expand WM Analyst');
+    this.expandBtn.title = `Expand ${this.label}`;
+    this.expandBtn.setAttribute('aria-label', `Expand ${this.label}`);
     this.expandBtn.hidden = true;
     this.expandBtn.addEventListener('click', () => {
       // Expanding is the user's choice: a later Undo must not shrink the sheet again.
@@ -296,8 +309,8 @@ export class AnalystFloatingHud {
     this.closeBtn.type = 'button';
     this.closeBtn.className = 'analyst-floating-close';
     this.closeBtn.textContent = '\u2715';
-    this.closeBtn.title = 'Close WM Analyst (Esc)';
-    this.closeBtn.setAttribute('aria-label', 'Close WM Analyst');
+    this.closeBtn.title = `Close ${this.label} (Esc)`;
+    this.closeBtn.setAttribute('aria-label', `Close ${this.label}`);
     this.closeBtn.addEventListener('click', () => this.close('control'));
 
     headerActions.append(this.expandBtn, this.closeBtn);
@@ -538,15 +551,15 @@ export class AnalystFloatingHud {
     this.mobileStripEl.classList.toggle('is-pro', isPro);
     this.windowEl.classList.toggle('is-pro', isPro);
 
-    this.idNameEl.textContent = this.isTucked ? 'ANALYST' : 'WM ANALYST';
+    this.idNameEl.textContent = this.isTucked ? this.shortName : this.name;
     this.tuckBtn.textContent = this.isTucked ? '\u25C2' : '\u2212';
-    this.tuckBtn.title = this.isTucked ? 'Expand WM Analyst dock' : 'Minimize WM Analyst dock';
+    this.tuckBtn.title = this.isTucked ? `Expand ${this.label} dock` : `Minimize ${this.label} dock`;
     this.tuckBtn.setAttribute('aria-label', this.tuckBtn.title);
 
     this.mobileKickerEl.textContent = isPro
-      ? 'WM ANALYST \u00B7 LIVE'
-      : 'WM ANALYST \u00B7 PRO';
-    this.mobilePromptEl.textContent = getAnalystStripSummary(variant);
+      ? `${this.name} \u00B7 LIVE`
+      : `${this.name} \u00B7 PRO`;
+    this.mobilePromptEl.textContent = this.options.stripSummary ?? getAnalystStripSummary(variant);
 
     this.windowStatusEl.textContent = isPro ? 'LIVE' : 'PRO';
 
@@ -790,14 +803,14 @@ export class AnalystFloatingHud {
   private showLoadingPlaceholder(): void {
     const msg = document.createElement('div');
     msg.className = 'analyst-floating-loading';
-    msg.textContent = 'Loading WM Analyst\u2026';
+    msg.textContent = `Loading ${this.label}\u2026`;
     this.bodyEl.replaceChildren(msg);
   }
 
   private showUnavailableMessage(): void {
     const msg = document.createElement('div');
     msg.className = 'analyst-floating-loading';
-    msg.textContent = 'WM Analyst could not load. Try again.';
+    msg.textContent = `${this.label} could not load. Try again.`;
     this.bodyEl.replaceChildren(msg);
   }
 
