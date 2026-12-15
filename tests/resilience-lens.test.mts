@@ -69,16 +69,39 @@ test('fetchCountrySeries turns failures into empty series', async () => {
     const url = String(input);
     if (url.includes('SP.DYN.TFRT.IN')) return new Response(JSON.stringify(wb([['2023', 1.6]])), { status: 200 });
     if (url.includes('GE.EST') || url.includes('GE_EST')) throw new Error('network down');
-    // Primary rule-of-law code is empty; the first alternative has data.
+    // Primary rule-of-law code is empty; the alternative (main database, no source) has data.
     if (url.includes('/GOV_WGI_RL.EST?')) return new Response(JSON.stringify(wb([])), { status: 200 });
-    if (url.includes('/GOV_WGI_RL_EST?')) return new Response(JSON.stringify(wb([['2024', 1.33]])), { status: 200 });
+    if (url.includes('/GOV_WGI_RL_EST?')) {
+      assert.doesNotMatch(url, /source=/);
+      return new Response(JSON.stringify(wb([['2024', 1.33]])), { status: 200 });
+    }
     return new Response('nope', { status: 500 });
   }) as typeof fetch;
-  const series = await fetchCountrySeries('USA', fake, 1000);
+  const series = await fetchCountrySeries('USA', fake, 1000, 3, 0);
   assert.deepEqual(series['SP.DYN.TFRT.IN'], [{ year: 2023, value: 1.6 }]);
   assert.deepEqual(series['GOV_WGI_GE.EST'], []);
   assert.deepEqual(series['GOV_WGI_RL.EST'], [{ year: 2024, value: 1.33 }]);
   assert.deepEqual(series['FP.CPI.TOTL.ZG'], []);
+});
+
+test('fetchCountrySeries retries a refused request once and limits parallel requests', async () => {
+  let active = 0;
+  let peak = 0;
+  const calls = new Map<string, number>();
+  const fake = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    const code = url.split('/indicator/')[1]!.split('?')[0]!;
+    calls.set(code, (calls.get(code) ?? 0) + 1);
+    active++; peak = Math.max(peak, active);
+    await new Promise((r) => setTimeout(r, 5));
+    active--;
+    if (code === 'FP.CPI.TOTL.ZG' && calls.get(code) === 1) return new Response('slow down', { status: 429 });
+    return new Response(JSON.stringify(wb([['2023', 3]])), { status: 200 });
+  }) as typeof fetch;
+  const series = await fetchCountrySeries('USA', fake, 1000, 3, 0);
+  assert.equal(calls.get('FP.CPI.TOTL.ZG'), 2);
+  assert.deepEqual(series['FP.CPI.TOTL.ZG'], [{ year: 2023, value: 3 }]);
+  assert.ok(peak <= 3, `peak parallel requests ${peak}`);
 });
 
 test('extractJsonObject finds JSON inside prose and fences, braces in strings included', () => {

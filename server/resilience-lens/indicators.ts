@@ -10,8 +10,12 @@ import type { LensPillar, LensSignal, NeedId, PillarId } from '../../shared/resi
 
 export interface IndicatorDef {
   code: string;
-  /** Other codes for the same series, tried in order when `code` returns nothing (the World Bank renames series). */
-  altCodes?: readonly string[];
+  /**
+   * Other places the same series lives, tried in order when `code` returns
+   * nothing (the World Bank renames series). `source: null` drops the source
+   * parameter; omitted keeps the definition's source.
+   */
+  altCodes?: ReadonlyArray<{ code: string; source?: number | null }>;
   /** World Bank source id; omitted for the default WDI source. */
   source?: number;
   pillar: PillarId;
@@ -41,9 +45,9 @@ export const INDICATORS: readonly IndicatorDef[] = [
   { code: 'FP.CPI.TOTL.ZG', pillar: 'material', label: 'Inflation, consumer prices', unit: '%', decimals: 1, higherIsWorse: true,
     score: (v) => clamp(100 - Math.max(0, v - 2) * 8), sourceName: 'World Bank / IMF' },
   // WGI 2025 revision renamed GE.EST / RL.EST; the old codes now return nothing.
-  { code: 'GOV_WGI_GE.EST', altCodes: ['GOV_WGI_GE_EST', 'GE.EST'], source: 3, pillar: 'institutions', label: 'Government effectiveness (−2.5 to 2.5)', unit: '', decimals: 2, higherIsWorse: false,
+  { code: 'GOV_WGI_GE.EST', altCodes: [{ code: 'GOV_WGI_GE_EST', source: null }], source: 3, pillar: 'institutions', label: 'Government effectiveness (−2.5 to 2.5)', unit: '', decimals: 2, higherIsWorse: false,
     score: (v) => band(v, -2.5, 2.5), sourceName: 'Worldwide Governance Indicators' },
-  { code: 'GOV_WGI_RL.EST', altCodes: ['GOV_WGI_RL_EST', 'RL.EST'], source: 3, pillar: 'institutions', label: 'Rule of law (−2.5 to 2.5)', unit: '', decimals: 2, higherIsWorse: false,
+  { code: 'GOV_WGI_RL.EST', altCodes: [{ code: 'GOV_WGI_RL_EST', source: null }], source: 3, pillar: 'institutions', label: 'Rule of law (−2.5 to 2.5)', unit: '', decimals: 2, higherIsWorse: false,
     score: (v) => band(v, -2.5, 2.5), sourceName: 'Worldwide Governance Indicators' },
   { code: 'SH.STA.SUIC.P5', pillar: 'despair', label: 'Suicide rate per 100,000', unit: '', decimals: 1, higherIsWorse: true,
     score: (v) => clamp(100 - v * 4), sourceName: 'World Bank / WHO' },
@@ -141,38 +145,66 @@ export function scorePillars(seriesByCode: Record<string, Reading[]>): {
   return { pillars, needs, withdrawalIndex: engagement == null ? null : 100 - engagement };
 }
 
-export function worldBankUrl(iso3: string, def: IndicatorDef, code: string = def.code): string {
-  const source = def.source ? `&source=${def.source}` : '';
+export function worldBankUrl(
+  iso3: string,
+  def: IndicatorDef,
+  code: string = def.code,
+  sourceId: number | null | undefined = def.source,
+): string {
+  const source = sourceId ? `&source=${sourceId}` : '';
   return `https://api.worldbank.org/v2/country/${encodeURIComponent(iso3)}/indicator/${encodeURIComponent(code)}?format=json&mrv=15&per_page=15${source}`;
 }
 
 /**
- * Fetches every indicator for one country in parallel. A failed or slow
- * indicator becomes an empty series, so the panel still renders the rest.
+ * Fetches every indicator for one country, a few at a time (the World Bank
+ * refuses bursts), retrying each request once. A series that still fails
+ * becomes empty, so the panel renders the rest; the reason goes to the log.
  */
 export async function fetchCountrySeries(
   iso3: string,
   fetchImpl: typeof fetch = (...args) => globalThis.fetch(...args),
-  timeoutMs = 10_000,
+  timeoutMs = 11_000,
+  concurrency = 3,
+  retryDelayMs = 800,
 ): Promise<Record<string, Reading[]>> {
-  const fetchOne = async (def: IndicatorDef, code: string): Promise<Reading[]> => {
+  const fetchOnce = async (url: string): Promise<{ series: Reading[]; problem: string | null }> => {
     try {
-      const resp = await fetchImpl(worldBankUrl(iso3, def, code), {
+      const resp = await fetchImpl(url, {
         headers: { 'User-Agent': 'WorldMonitor-ResilienceLens/1.0', Accept: 'application/json' },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (!resp.ok) return [];
-      return parseWorldBankSeries(await resp.json());
-    } catch {
-      return [];
+      if (!resp.ok) return { series: [], problem: `HTTP ${resp.status}` };
+      const series = parseWorldBankSeries(await resp.json());
+      return { series, problem: series.length ? null : 'no values' };
+    } catch (err) {
+      return { series: [], problem: err instanceof Error ? err.message : String(err) };
     }
   };
-  const entries = await Promise.all(INDICATORS.map(async (def) => {
-    for (const code of [def.code, ...(def.altCodes ?? [])]) {
-      const series = await fetchOne(def, code);
-      if (series.length) return [def.code, series] as const;
+  const fetchWithRetry = async (url: string) => {
+    const first = await fetchOnce(url);
+    // "no values" is an answer, not a failure: do not ask again.
+    if (!first.problem || first.problem === 'no values') return first;
+    await new Promise((r) => setTimeout(r, retryDelayMs));
+    return fetchOnce(url);
+  };
+
+  const results: Record<string, Reading[]> = {};
+  const queue = [...INDICATORS];
+  const worker = async () => {
+    for (let def = queue.shift(); def; def = queue.shift()) {
+      const places = [{ code: def.code, source: def.source as number | null | undefined }, ...(def.altCodes ?? [])
+        .map((a) => ({ code: a.code, source: a.source === undefined ? def.source : a.source }))];
+      const problems: string[] = [];
+      let series: Reading[] = [];
+      for (const place of places) {
+        const got = await fetchWithRetry(worldBankUrl(iso3, def, place.code, place.source));
+        if (got.series.length) { series = got.series; break; }
+        problems.push(`${place.code}: ${got.problem}`);
+      }
+      if (!series.length) console.warn(`[resilience-lens] ${iso3} ${def.code} unavailable (${problems.join('; ')})`);
+      results[def.code] = series;
     }
-    return [def.code, []] as const;
-  }));
-  return Object.fromEntries(entries);
+  };
+  await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
+  return results;
 }
