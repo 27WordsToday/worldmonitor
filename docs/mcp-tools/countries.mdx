@@ -61,6 +61,19 @@ Daily country snapshots with optional CII and resilience scores, their source ve
 
 Read `upstreamUnavailable` before interpreting an empty response. `stale` means the archive is unavailable or the last successful daily capture is over 36 hours old. `allowedDays`, `effectiveDays` and `returnedDays` distinguish the account limit, the requested window after clamping, and actual observations. Large outputs retain score dates and reduce selected headlines first, marked `events_reduced_for_output_budget`.
 
+### `get_resilience_lens`
+
+LifeTrackLab fork. Social resilience scores for one of 38 countries: six pillars (connection, roles, family, material, institutions, despair) scored 0–100 where higher is healthier, the three Self-Determination Theory needs (competence, relatedness, autonomy), and a withdrawal index (100 minus the roles, family and connection average). Each pillar lists its signals with latest value, year, change over about ten years and source. World Happiness Report social support and generosity are positions relative to other countries in that year, not raw survey answers. No AI runs in this tool; the dashboard's Resilience Lens panel adds the written brief.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|---------:|-------------|
+| `country` | string | **yes** | Country name, such as `Japan`, or ISO alpha-3 code, such as `JPN` |
+
+- **API endpoints:** none — computed from World Bank indicators and bundled World Happiness Report data
+- **Kind:** RPC tool; results cached 12 hours per country. Use `jmespath` to trim output.
+
 ### `get_country_coverage`
 
 The country panel's own coverage timeline: recent country-relevant headlines plus the clustered incident timeline the WorldMonitor UI renders for that country. Reprints of one incident are collapsed into a single entry, and a first-party record (protest, earthquake, conflict, military flight) takes precedence over the news article describing it, so the timeline does not double-count. Reach for this instead of rebuilding country coverage from the news tools — those return raw articles and leave the country matching, expiry and de-duplication to you.

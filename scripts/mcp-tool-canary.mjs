@@ -96,6 +96,7 @@ export function buildFixtures(now = new Date()) {
     get_food_stocks: { country_code: 'WORLD' },
     get_demographics_capability: { country_code: 'US' },
     get_resilience_indicators: { country_code: 'US' },
+    get_resilience_lens: { country: 'JPN' },
     get_consumer_prices: { country_code: 'AE' },
     get_fred_series: { series_ids: ['BAMLC0A0CM'] },
     get_airspace: { country_code: 'US' },

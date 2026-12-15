@@ -5,13 +5,13 @@
   "description": "Real-time global intelligence on conflict, markets, energy, trade, shipping and cyber.",
   "kind": "product",
   "icon": "https://worldmonitor.app/.well-known/mcp/hotlink-ok/icon-512.png",
-  "version": "1.64.0",
+  "version": "1.64.1",
   "url": "https://worldmonitor.app/mcp",
   "serverUrl": "https://worldmonitor.app/mcp",
   "serverInfo": {
     "name": "worldmonitor",
     "title": "WorldMonitor",
-    "version": "1.64.0",
+    "version": "1.64.1",
     "description": "WorldMonitor's live global-intelligence stack as an MCP server, with per-outlet source ratings and a publicly scored forecast record, serving real-time data and AI-generated briefs in these domains: markets, commodities and macro; energy; conflicts, country risk, sanctions, cyber threats and chokepoints; maritime, aviation and supply chains; climate and natural disasters; health signals; displacement and humanitarian crises; AI briefs, forecasts and intel history; tariffs and trade policy.",
     "vendor": "WorldMonitor",
     "homepage": "https://www.worldmonitor.app",
@@ -886,6 +886,14 @@
       "_meta": {
         "worldmonitor/access": "subscription",
         "worldmonitor/category": "ai-intelligence"
+      }
+    },
+    {
+      "name": "get_resilience_lens",
+      "description": "Social resilience scores for one country from the Resilience Lens: six pillars (connection, roles, family, material, institutions, despair) scored 0-100 where higher is healthier, the three Self-Determination Theory needs (competence, relatedness, autonomy), and a withdrawal index (100 minus the roles, family and connection average; higher means more pulling back from roles and ties). Each pillar lists its signals: latest value, year, change over about ten years and source (World Bank indicators; World Happiness Report social support and generosity, which are positions relative to other countries in that year, not raw survey answers). Covers 38 countries; pass a name or ISO alpha-3 code. Deterministic, no AI; results cached 12 hours. Scores are a lens for discussion, not a verdict on a society.",
+      "_meta": {
+        "worldmonitor/access": "subscription",
+        "worldmonitor/category": "geopolitical-security"
       }
     }
   ],

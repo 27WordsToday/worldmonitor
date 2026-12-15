@@ -113,7 +113,7 @@ export const SERVER_NAME = 'worldmonitor';
 // 1.61.0 groups seven existing operations under six listed tools.
 // 1.63.0 restores stock research outside Claude.
 // 1.64.0 removes start_upgrade; refusals link a pricing page instead.
-export const SERVER_VERSION = '1.64.0';
+export const SERVER_VERSION = '1.64.1';
 
 // MCP `Implementation` (initialize serverInfo, and the modern-era
 // _meta["io.modelcontextprotocol/serverInfo"]). `title`, `description`,

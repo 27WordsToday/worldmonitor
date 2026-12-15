@@ -154,3 +154,34 @@ test('buildLensMessages includes the numbers and never offers missing data as va
   assert.match(user!.content, /Social support \(vs other countries, 0–100\): no data/);
   assert.match(user!.content, /Rule of law \(−2\.5 to 2\.5\): no data/);
 });
+
+test('get_resilience_lens MCP tool resolves names and codes, and scores without an LLM', async () => {
+  const { RESILIENCE_LENS_TOOLS, __testing } = await import('../api/mcp/registry/resilience-lens-tool.ts');
+  assert.equal(__testing.resolveCountry('JPN')?.iso3, 'JPN');
+  assert.equal(__testing.resolveCountry('japan')?.iso3, 'JPN');
+  assert.equal(__testing.resolveCountry(' United States ')?.iso3, 'USA');
+  assert.equal(__testing.resolveCountry('Atlantis'), undefined);
+  assert.equal(__testing.resolveCountry(42), undefined);
+
+  const tool = RESILIENCE_LENS_TOOLS[0]!;
+  const execute = (tool as { _execute: (p: Record<string, unknown>, ...rest: unknown[]) => Promise<any> })._execute;
+  await assert.rejects(() => execute({ country: 'Atlantis' }, '', {} as never), /get_resilience_lens HTTP 400/);
+
+  const realFetch = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    urls.push(String(url));
+    return Response.json([{ page: 1 }, [{ date: '2023', value: 1.3 }, { date: '2013', value: 1.4 }]]);
+  }) as typeof fetch;
+  try {
+    const out = await execute({ country: 'Japan' }, '', {} as never);
+    assert.equal(out.country.iso3, 'JPN');
+    assert.equal(out.pillars.length, 6);
+    assert.ok(out.pillars.some((p: { score: number | null }) => p.score != null));
+    assert.ok(urls.every((u) => u.includes('api.worldbank.org')), 'only World Bank is fetched; no LLM call');
+    const again = await execute({ country: 'JPN' }, '', {} as never);
+    assert.equal(again, out, 'second call is served from cache');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

@@ -30,6 +30,7 @@ const REQUIRED_ARGS = {
   find_webcams: { bound_w: 4, bound_s: 51, bound_e: 5, bound_n: 52, zoom: 9 },
   get_webcam_media: { webcam_id: '123456789' },
   get_country_history: { country_code: 'US' },
+  get_resilience_lens: { country: 'JPN' },
   get_media_perspective: { subject_country: 'SA' },
   get_defense_industrial_base: { country_code: 'US' },
   get_point_satellite_passes: { lat: 39.74, lon: -104.99 },

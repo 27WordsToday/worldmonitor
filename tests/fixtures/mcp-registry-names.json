@@ -73,6 +73,7 @@
   "get_research_signals",
   "get_reservoir_levels",
   "get_resilience_indicators",
+  "get_resilience_lens",
   "get_sanctions_data",
   "get_sensor_health",
   "get_signal_convergence",

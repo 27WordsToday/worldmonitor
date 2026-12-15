@@ -80,6 +80,7 @@ export const TOOL_CATEGORY_BY_NAME: Readonly<Record<string, McpToolCategoryId>> 
   get_country_risk: 'geopolitical-security',
   prepare_travel_risk_assessment: 'geopolitical-security',
   get_country_history: 'geopolitical-security',
+  get_resilience_lens: 'geopolitical-security',
   get_country_coverage: 'geopolitical-security',
   get_point_satellite_passes: 'geopolitical-security',
   get_country_imagery_evidence: 'geopolitical-security',
