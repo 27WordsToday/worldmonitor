@@ -18,6 +18,7 @@ export const DASHBOARD_PANEL_NAMES: Readonly<Record<string, readonly string[]>> 
   "bigmac": ["Real Big Mac Index","Big Mac Index"],
   "bonds": ["Fixed Income"],
   "breakthroughs": ["Breakthroughs"],
+  "bright-spots": ["Bright Spots"],
   "cascade": ["Infrastructure Cascade"],
   "centralbanks": ["Central Bank Watch"],
   "chat-analyst": ["WM Analyst"],

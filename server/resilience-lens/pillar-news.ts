@@ -20,15 +20,37 @@ export const PILLAR_TERMS: Readonly<Record<PillarId, readonly string[]>> = {
   despair: ['overdose', 'overdoses', 'opioid', 'opioids', 'fentanyl', 'suicide', 'suicides', 'mental health', 'addiction', 'life expectancy', 'deaths of despair'],
 };
 
+/**
+ * Good-news terms (Bright Spots), searched in the Good News edition, whose
+ * feeds are already chosen for positive stories, together with PILLAR_TERMS
+ * (there "inflation" is usually "inflation falls").
+ */
+export const BRIGHT_TERMS: Readonly<Record<PillarId, readonly string[]>> = {
+  connection: ['kindness', 'neighbours', 'neighbors', 'community garden', 'repair cafe', 'repair café', 'reunited', 'friendship', 'choir'],
+  roles: ['mentor', 'mentors', 'mentoring', 'mentorship', 'apprentice', 'job training', 'new jobs', 'veterans'],
+  family: ['adoption', 'foster', 'grandparents', 'free childcare', 'school meals', 'babies'],
+  material: ['affordable housing', 'food bank', 'food banks', 'free meals', 'debt relief', 'pay rise', 'minimum wage'],
+  institutions: ['turnout', 'citizens assembly', 'town hall', 'transparency', 'acquitted', 'reform'],
+  despair: ['recovery', 'sober', 'lives saved', 'mental health', 'overdose deaths fall', 'suicide prevention'],
+};
+
 /** Result cap of one archive search (HEADLINE_SEARCH_MAX_RESULTS). */
 const SEARCH_CAP = 20;
 const PER_PILLAR = 3;
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const TERM_RES: Array<{ pillar: PillarId; term: string; re: RegExp }> = (Object.keys(PILLAR_TERMS) as PillarId[])
-  .flatMap((pillar) => PILLAR_TERMS[pillar].map((term) => ({
+type TermTable = Readonly<Record<PillarId, readonly string[]>>;
+type CompiledTerm = { pillar: PillarId; term: string; re: RegExp };
+const compileTerms = (table: TermTable): CompiledTerm[] => (Object.keys(table) as PillarId[])
+  .flatMap((pillar) => [...new Set(table[pillar])].map((term) => ({
     pillar, term, re: new RegExp(`(^|[^a-z0-9])${escape(term).replace(/ /g, '[\\s-]+')}($|[^a-z0-9])`, 'i'),
   })));
+const TERM_RES = compileTerms(PILLAR_TERMS);
+
+/** PILLAR_TERMS and BRIGHT_TERMS together, per pillar. */
+export const GOOD_NEWS_TERMS: TermTable = Object.fromEntries(
+  (Object.keys(PILLAR_TERMS) as PillarId[]).map((p) => [p, [...PILLAR_TERMS[p], ...BRIGHT_TERMS[p]]]),
+) as unknown as TermTable;
 
 /** The pillars (and the terms) a headline title touches. */
 export function pillarTermsForTitle(title: string): Array<{ pillar: PillarId; term: string }> {
@@ -61,9 +83,18 @@ export async function gatherPillarPulse(
   windowHours: number,
   country: LensCountry | null,
   concurrency = 6,
+  options: {
+    /** Term lists to use; PILLAR_TERMS by default. */
+    terms?: TermTable;
+    /** Marks a headline as local (field mentionsCountry); by default, naming the country. */
+    isLocal?: (title: string) => boolean;
+  } = {},
 ): Promise<LensPulse | null> {
+  const compiled = options.terms ? compileTerms(options.terms) : TERM_RES;
+  const isLocal = options.isLocal
+    ?? ((title: string) => (country ? mentionedCountries(title, 5).some((c) => c.iso3 === country.iso3) : false));
   const results: Array<{ pillar: PillarId; term: string; found: PulseHeadline[] | null }> = [];
-  const jobs = TERM_RES.map(({ pillar, term }) => async () => {
+  const jobs = compiled.map(({ pillar, term }) => async () => {
     results.push({ pillar, term, found: await search(term.split(' ')) });
   });
   for (let i = 0; i < jobs.length; i += concurrency) {
@@ -77,7 +108,7 @@ export async function gatherPillarPulse(
     const slot = byPillar.get(pillar) ?? { capped: false, items: new Map() };
     byPillar.set(pillar, slot);
     if (found.length >= SEARCH_CAP) slot.capped = true;
-    const re = TERM_RES.find((t) => t.pillar === pillar && t.term === term)!.re;
+    const re = compiled.find((t) => t.pillar === pillar && t.term === term)!.re;
     for (const h of found) {
       if (!h.link || !re.test(h.title)) continue;
       const cur = slot.items.get(h.link);
@@ -85,7 +116,7 @@ export async function gatherPillarPulse(
         if (!cur.terms.includes(term)) cur.terms.push(term);
         continue;
       }
-      const mentionsCountry = country ? mentionedCountries(h.title, 5).some((c) => c.iso3 === country.iso3) : false;
+      const mentionsCountry = isLocal(h.title);
       slot.items.set(h.link, { title: h.title, source: h.source, link: h.link, publishedAt: h.publishedAt, terms: [term], mentionsCountry });
     }
   }

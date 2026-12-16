@@ -10497,6 +10497,9 @@
       "status": "terms-review",
       "references": [
         {
+          "path": "api/bright-spots.ts"
+        },
+        {
           "path": "api/reverse-geocode.js"
         },
         {

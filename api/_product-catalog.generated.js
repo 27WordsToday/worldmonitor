@@ -194,7 +194,7 @@ export const PUBLIC_PRODUCT_FACTS = {
     "hotspots": 29,
     "stockExchanges": 29,
     "mcpTools": 101,
-    "commands": 632,
+    "commands": 633,
     "languages": 28
   },
   "resilienceCoverage": {

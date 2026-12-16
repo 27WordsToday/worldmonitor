@@ -3,6 +3,7 @@
   "ai-regulation": "Tracks AI laws and regulatory actions by country in timeline, upcoming-deadline, regulation and country views, from a list kept in the app's config.",
   "ask-joshua": "Answers free-text questions from the last 24 hours of the dashboard's headlines with the install's own AI model, citing the headlines it used and adding Resilience Lens scores for named countries.",
   "breakthroughs": "Scrolls a ticker of science headlines from feeds such as ScienceDaily, Nature News, New Scientist and Live Science.",
+  "bright-spots": "Maps community places near the user's town from OpenStreetMap, sorted into places to be useful, to belong and to have a say, with this week's Good News headlines matched to the Resilience Lens pillars.",
   "china-activity-nowcast": "Compares China's official activity releases with logistics, commodity, market and satellite NO2 proxies to show where the two agree or diverge.",
   "china-corridors": "Tracks four China logistics corridors using port, aviation, hazard, energy and trade data from sources such as IMF PortWatch and UN Comtrade.",
   "commodities-news": "Lists commodity market headlines from news feeds including Oil & Gas, Gold & Metals, Agriculture and Commodity Trading.",

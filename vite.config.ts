@@ -166,6 +166,7 @@ const PANEL_CLUSTER: Record<string, PanelChunkName> = {
   Deduction: 'panels-intel',
   ResilienceLens: 'panels-intel',
   AskJoshua: 'panels-intel',
+  BrightSpots: 'panels-intel',
   MediaPerspective: 'panels-intel',
   DisasterCorrelation: 'panels-intel',
   EconomicCorrelation: 'panels-intel',

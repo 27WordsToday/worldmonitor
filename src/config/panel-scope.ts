@@ -115,6 +115,7 @@ export const PANEL_SCOPE_BEHAVIOUR: Readonly<Record<string, PanelScopeBehaviour>
   'live-news': 'unsupported', // Live News
   insights: 'unsupported', // AI Insights
   'ask-joshua': 'unsupported', // Ask Joshua (free-text questions)
+  'bright-spots': 'unsupported', // Bright Spots (the user's own town, not a map region)
   'resilience-lens': 'unsupported', // Resilience Lens (one country picked in the panel)
   'commodity-news': 'unsupported', // Commodity News
   energy: 'unsupported', // Energy & Resources
